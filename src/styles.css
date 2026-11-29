@@ -183,6 +183,7 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 .member.studying .status-dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 .member.break .status-dot { background: var(--accent); }
 .member.away .status-dot { background: #9a95a8; }
+.member.eating .status-dot { background: #e8834a; }
 .member.gaming .status-dot { background: #3aa8c8; }
 .member.sleeping .status-dot { background: #5a6ab8; }
 .invite { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -285,6 +286,10 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
   .house-name { min-height: 44px; }
   .stamp { padding: 7px 14px; }
   .hud-icon-label { display: none; }
+  /* なにしてる？は 4 つを 1 段に並べる（見出しは隠して、ボタンで幅を分ける） */
+  .activity { flex-wrap: nowrap; }
+  .activity-label { display: none; }
+  .activity .act { flex: 1; padding: 6px 2px; min-height: 36px; }
   .house-name { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 0; padding: 4px 14px 4px 12px; border-radius: 18px; line-height: 1.35; }
   .house-name .status-dot { grid-row: 1 / 3; }
   .house-name small { font-size: 0.72rem; overflow: hidden; text-overflow: ellipsis; }

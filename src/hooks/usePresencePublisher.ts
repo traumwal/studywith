@@ -7,6 +7,7 @@ import type { ActiveTimer } from './useStudyTimer';
 /** タイマーが動いていれば勉強中・休憩中、止まっていれば「なにしてる？」で選んだこと */
 export function presenceStatus(timer: ActiveTimer | null, activity: Activity): PresenceStatus {
   if (timer) return timer.segmentStartedAt ? 'studying' : 'break';
+  if (activity === 'meal') return 'eating';
   if (activity === 'game') return 'gaming';
   if (activity === 'sleep') return 'sleeping';
   return 'away';

@@ -106,6 +106,7 @@ describe('presence', () => {
     expect(presenceStatus(running, 'sleep')).toBe('studying');
     expect(presenceStatus({ ...running, segmentStartedAt: null }, 'game')).toBe('break');
     expect(presenceStatus(null, 'idle')).toBe('away');
+    expect(presenceStatus(null, 'meal')).toBe('eating');
     expect(presenceStatus(null, 'game')).toBe('gaming');
     expect(presenceStatus(null, 'sleep')).toBe('sleeping');
   });

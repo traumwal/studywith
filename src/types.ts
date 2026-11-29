@@ -53,10 +53,10 @@ export interface Room {
   memberIds: string[];
 }
 
-export type PresenceStatus = 'studying' | 'break' | 'away' | 'gaming' | 'sleeping' | 'offline';
+export type PresenceStatus = 'studying' | 'break' | 'away' | 'eating' | 'gaming' | 'sleeping' | 'offline';
 
 /** 勉強していないときに「なにしてる？」で選ぶこと（記録はしない） */
-export type Activity = 'idle' | 'game' | 'sleep';
+export type Activity = 'idle' | 'meal' | 'game' | 'sleep';
 
 /** rooms/{roomId}/presence/{uid} に置く、リアルタイムで共有する短いデータ */
 export interface Presence {

@@ -9,7 +9,7 @@ import { effectiveStatus, studiedSec, type Seat } from '../room/draw';
 import type { Room, RoomMessage } from '../types';
 import { RoomSetup } from './RoomSetup';
 
-const STATUS_LABEL = { studying: '勉強中', break: '休憩中', away: 'ごろごろ中', gaming: 'ゲーム中', sleeping: 'おやすみ中', offline: 'オフライン' } as const;
+const STATUS_LABEL = { studying: '勉強中', break: '休憩中', away: 'ごろごろ中', eating: 'ごはん中', gaming: 'ゲーム中', sleeping: 'おやすみ中', offline: 'オフライン' } as const;
 
 /** 家の上に開く半透明のパネル。Esc か × で閉じる（onClose が無ければ閉じられない） */
 export function Panel({

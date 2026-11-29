@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Activity } from '../types';
 
 const key = (uid: string) => `studyroom:v1:activity:${uid}`;
-const ACTIVITIES: Activity[] = ['idle', 'game', 'sleep'];
+const ACTIVITIES: Activity[] = ['idle', 'meal', 'game', 'sleep'];
 
 function load(uid: string): Activity {
   try {

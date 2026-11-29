@@ -25,6 +25,7 @@ type Mode = 'normal' | PomodoroPresetId;
 
 const ACTIVITY_CHOICES: [Activity, string][] = [
   ['idle', '🛋 ごろごろ'],
+  ['meal', '🍚 ごはん'],
   ['game', '🎮 ゲーム'],
   ['sleep', '💤 寝る'],
 ];

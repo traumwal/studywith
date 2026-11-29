@@ -14,6 +14,7 @@ import {
   Iso,
   LABEL_OFFSET,
   bedSpots,
+  diningSeats,
   sofaSeats,
   type DeskLook,
   type HouseLayer,
@@ -45,20 +46,22 @@ interface Occupant {
   seat: Seat;
   avatar: Avatar;
   status: PresenceStatus;
-  place: 'desk' | 'sofa' | 'bed';
+  place: 'desk' | 'sofa' | 'dining' | 'bed';
   at: [number, number, number];
   pose: AvatarPose;
 }
 
 /**
  * 状態から居場所を決める（仕様 10.3）。
- * 勉強中 → 勉強部屋の自分の机（席の順番で机が決まる） / 休憩中・ごろごろ → ソファでスマホ / ゲーム中 → ソファでゲーム
- * （ソファは 2 人なら並ぶ） / おやすみ中 → 寝室のベッド（2 人なら枕を並べる）。
+ * 勉強中 → 勉強部屋の自分の机（席の順番で机が決まる） / ごろごろ → ソファでスマホ / ゲーム中 → ソファでゲーム
+ * （ソファは 2 人なら並ぶ） / 休憩中 → 食卓でお茶 / ごはん中 → 食卓でごはん（食卓は 2 人なら奥の椅子に並ぶ）
+ * / おやすみ中 → 寝室のベッド（2 人なら枕を並べる）。
  * オフラインは家には出さない。
  */
 export function placeOccupants(seats: Seat[], now: number): Occupant[] {
   const list: Occupant[] = [];
   const sofa: Omit<Occupant, 'place' | 'at'>[] = [];
+  const dining: Omit<Occupant, 'place' | 'at'>[] = [];
   const bed: Omit<Occupant, 'place' | 'at'>[] = [];
   seats.slice(0, DESK_SEATS.length).forEach((seat, i) => {
     const p = seat.presence;
@@ -66,12 +69,16 @@ export function placeOccupants(seats: Seat[], now: number): Occupant[] {
     const status = effectiveStatus(p, now);
     const o = { seat, avatar: p.avatar, status };
     if (status === 'studying') list.push({ ...o, place: 'desk', at: DESK_SEATS[i], pose: 'back' });
-    else if (status === 'break' || status === 'away') sofa.push({ ...o, pose: 'front' });
+    else if (status === 'away') sofa.push({ ...o, pose: 'front' });
+    else if (status === 'break') dining.push({ ...o, pose: 'tea' });
+    else if (status === 'eating') dining.push({ ...o, pose: 'meal' });
     else if (status === 'gaming') sofa.push({ ...o, pose: 'game' });
     else if (status === 'sleeping') bed.push({ ...o, pose: 'sleep' });
   });
   const spots = sofaSeats(sofa.length);
   sofa.forEach((o, i) => list.push({ ...o, place: 'sofa', at: spots[i] }));
+  const chairs = diningSeats(dining.length);
+  dining.forEach((o, i) => list.push({ ...o, place: 'dining', at: chairs[i] }));
   const pillows = bedSpots(bed.length);
   bed.forEach((o, i) => list.push({ ...o, place: 'bed', at: pillows[i] }));
   return list;
@@ -200,6 +207,7 @@ function bubbleOf(o: Occupant, now: number): [string, string] {
   const p = o.seat.presence!;
   if (o.status === 'studying') return [`${p.category ?? '勉強'} ${shortDuration(studiedSec(p, now))}`, categoryColor(p.category ?? '')];
   if (o.status === 'break') return [`休憩中 ${shortDuration(studiedSec(p, now))}`, '#d9a43a'];
+  if (o.status === 'eating') return ['ごはん中', '#e8834a'];
   if (o.status === 'gaming') return ['ゲーム中', '#3aa8c8'];
   if (o.status === 'sleeping') return ['おやすみ中', '#5a6ab8'];
   return ['ごろごろ中', '#9a7ad6'];
@@ -306,7 +314,7 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
       ctx.drawImage(layers.back, ...layers.at);
       drawAvatars('desk', 'bed');
       ctx.drawImage(layers.mid, ...layers.at);
-      drawAvatars('sofa');
+      drawAvatars('sofa', 'dining');
       ctx.drawImage(layers.front, ...layers.at);
       ctx.setTransform(k, 0, 0, k, 0, 0);
       drawAnimated(iso, layers.bulbs, t);

@@ -5,9 +5,14 @@ import type { Avatar } from '../types';
  * 座標は「座っている面の中心」を原点に、上がマイナス。全体で幅 30・高さ 66 くらい。
  *
  * pose: 'front'（ソファでスマホ・斜め正面） / 'game'（ソファでゲーム・斜め正面）
+ *       / 'tea'（食卓でお茶・斜め正面） / 'meal'（食卓でごはん・斜め正面）
  *       / 'back'（机で勉強・斜め後ろ） / 'sleep'（ベッドで寝ている。原点は枕の真ん中の敷布団の高さ）
  */
-export type AvatarPose = 'front' | 'game' | 'back' | 'sleep';
+export type AvatarPose = 'front' | 'game' | 'tea' | 'meal' | 'back' | 'sleep';
+type Holding = 'phone' | 'game' | 'tea' | 'meal';
+
+/** お茶をすすっている間（4.2 秒に 1 回、1 秒だけ）は、カップを口もとへ上げて目を閉じる */
+const sipping = (t: number) => t % 4200 < 1000;
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -132,7 +137,7 @@ function hairFront(ctx: Ctx, a: Avatar, H: string) {
   strokeCurves(ctx, [[-4, -58, -6, -50], [2, -58.5, 2.5, -51], [7.5, -56, 7, -51]], 1);
 }
 
-function front(ctx: Ctx, a: Avatar, t: number, holding: 'phone' | 'game') {
+function front(ctx: Ctx, a: Avatar, t: number, holding: Holding) {
   const S = a.skin;
   const O = a.outfitColor;
   const H = a.hairColor;
@@ -163,7 +168,7 @@ function front(ctx: Ctx, a: Avatar, t: number, holding: 'phone' | 'game') {
   ellipse(ctx, 10.3, -44, 1.9, 2.8, S);
   ellipse(ctx, 10.4, -44, 0.8, 1.4, tone(S, -0.12), null);
   // 顔（左下のスマホを見ている）
-  const blink = Math.floor(t / 140) % 32 === 0;
+  const blink = Math.floor(t / 140) % 32 === 0 || (holding === 'tea' && sipping(t));
   for (const [x, y] of [[-7, -42], [-0.4, -42]]) {
     if (blink) {
       ctx.strokeStyle = LINE;
@@ -206,6 +211,49 @@ function front(ctx: Ctx, a: Avatar, t: number, holding: 'phone' | 'game') {
     limb(ctx, [[-8, -27], [-11.5, -19.5], [-5.5, -17]], O, 5.6);
     ellipse(ctx, -5.2, -17.4, 2.5, 2.3, S);
     ellipse(ctx, 2.4, -17, 2.5, 2.3, S);
+    return;
+  }
+  if (holding === 'tea') {
+    // 両手でカップを持つ。ときどき口もとへ上げてすする。持っている間は湯気が立つ
+    const sip = sipping(t);
+    const my = sip ? -31 : -21;
+    limb(ctx, [[8, -27], [10, -20], [2.5, my + 1]], tone(O, -0.1), 5.6);
+    limb(ctx, [[-8, -27], [-11.5, -20], [-6.5, my + 1]], O, 5.6);
+    shape(ctx, `M -5.6,${my - 4} L 1.6,${my - 4} L 1.4,${my + 2} Q 1.2,${my + 3.6} -0.4,${my + 3.6} L -3.6,${my + 3.6} Q -5.2,${my + 3.6} -5.4,${my + 2} Z`, '#f4efe4');
+    shape(ctx, `M -5.5,${my - 1} L 1.5,${my - 1} L 1.45,${my + 0.6} L -5.45,${my + 0.6} Z`, '#e8834a', null);
+    ellipse(ctx, -2, my - 4, 3.6, 0.9, '#8a5a36', LINE, 0.8);
+    if (!sip) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 1;
+      ctx.lineCap = 'round';
+      const w = Math.sin(t / 300) * 0.8;
+      strokeCurves(ctx, [[-3.5, my - 6, -3.5 + w, my - 12], [-0.5, my - 6.5, -0.5 - w, my - 11]], 1.6);
+    }
+    ellipse(ctx, -6.4, my + 1, 2.5, 2.3, S);
+    ellipse(ctx, 2.4, my + 1, 2.5, 2.3, S);
+    return;
+  }
+  if (holding === 'meal') {
+    // 左手にお茶わん、右手のおはしで、ときどき口へ運ぶ
+    const bite = t % 1800 < 450;
+    limb(ctx, [[-8, -27], [-12, -20], [-8, -17.5]], O, 5.6);
+    shape(ctx, 'M -11.5,-21 Q -11.5,-14 -6,-14 Q -0.5,-14 -0.5,-21 Z', '#c9503a');
+    shape(ctx, 'M -9,-15.2 Q -6,-14.4 -3,-15.2', null, tone('#c9503a', -0.2), 0.7);
+    ellipse(ctx, -6, -21.2, 5.5, 1.8, '#ffffff', LINE, 0.8);
+    ellipse(ctx, -8.6, -17.4, 2.5, 2.3, S);
+    const [hx, hy] = bite ? [-1, -33] : [2.5, -21];
+    limb(ctx, [[8, -27], [11, -22], [hx + 1.5, hy + 1]], tone(O, -0.1), 5.6);
+    ctx.strokeStyle = '#8a5a36';
+    ctx.lineWidth = 0.9;
+    ctx.lineCap = 'round';
+    const [cx, cy] = bite ? [hx - 3, hy - 3.5] : [hx - 7, hy + 0.5];
+    for (const d of [0, 1.2]) {
+      ctx.beginPath();
+      ctx.moveTo(hx + 0.5, hy - 0.5 + d);
+      ctx.lineTo(cx, cy + d);
+      ctx.stroke();
+    }
+    ellipse(ctx, hx + 0.5, hy, 2.5, 2.3, S);
     return;
   }
   // 腕・横持ちのゲーム機・手（ときどき画面が光り、親指が動く）
@@ -391,7 +439,7 @@ export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: A
   // 人ごとにまばたき・ペンの動きの位相をずらす
   const offset = [...(a.hairColor + a.outfitColor)].reduce((n, ch) => n + ch.charCodeAt(0) * 37, 0) % 4000;
   if (pose === 'front') front(ctx, a, t + offset, 'phone');
-  else if (pose === 'game') front(ctx, a, t + offset, 'game');
+  else if (pose === 'game' || pose === 'tea' || pose === 'meal') front(ctx, a, t + offset, pose);
   else if (pose === 'sleep') sleep(ctx, a, t + offset, scale);
   else back(ctx, a, t + offset);
   ctx.restore();
