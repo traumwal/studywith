@@ -10,6 +10,7 @@ import { MIN_SESSION_SEC, POMODORO_MESSAGE_FRESH_MS, type PomodoroPresetId } fro
 import { usePresencePublisher } from './hooks/usePresencePublisher';
 import { useRoom } from './hooks/useRoom';
 import { useStudyTimer } from './hooks/useStudyTimer';
+import { useWakeLock } from './hooks/useWakeLock';
 import { normalizeRoomCode } from './lib/code';
 import { newProfile } from './lib/profile';
 import { autoMessageText, stampsOf, toneOf, type AutoKind } from './lib/messages';
@@ -146,6 +147,8 @@ function Main({
     const last = events.at(-1)!;
     if (last.kind === 'break' && Date.now() - last.at < POMODORO_MESSAGE_FRESH_MS) sendAuto('auto-break', next.category);
   });
+  // スマホで勉強中（休憩中も）は画面を消さない
+  useWakeLock(timer !== null);
 
   useEffect(() => backend.watchMyRooms(profile.uid, setRooms), [backend, profile.uid]);
 
