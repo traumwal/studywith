@@ -6,9 +6,9 @@ import type { Avatar } from '../types';
  *
  * pose: 'front'（ソファでスマホ・斜め正面） / 'game'（ソファでゲーム・斜め正面）
  *       / 'tea'（食卓でお茶・斜め正面） / 'meal'（食卓でごはん・斜め正面）
- *       / 'back'（机で勉強・斜め後ろ） / 'sleep'（ベッドで寝ている。原点は枕の真ん中の敷布団の高さ）
+ *       / 'back'（机で勉強・斜め後ろ） / 'work'（机でパソコン作業・斜め後ろ） / 'sleep'（ベッドで寝ている。原点は枕の真ん中の敷布団の高さ）
  */
-export type AvatarPose = 'front' | 'game' | 'tea' | 'meal' | 'back' | 'sleep';
+export type AvatarPose = 'front' | 'game' | 'tea' | 'meal' | 'back' | 'work' | 'sleep';
 type Holding = 'phone' | 'game' | 'tea' | 'meal';
 
 /** お茶をすすっている間（4.2 秒に 1 回、1 秒だけ）は、カップを口もとへ上げて目を閉じる */
@@ -281,7 +281,7 @@ function dpad(ctx: Ctx, x: number, y: number, w: number, l: number, c: string) {
   ctx.fillRect(x - w / 2, y - l / 2, w, l);
 }
 
-function back(ctx: Ctx, a: Avatar, t: number) {
+function back(ctx: Ctx, a: Avatar, t: number, typing: boolean) {
   const S = a.skin;
   const O = a.outfitColor;
   const H = a.hairColor;
@@ -291,23 +291,36 @@ function back(ctx: Ctx, a: Avatar, t: number) {
   // 足：椅子の右わきから床へ下ろしている（左足は椅子の陰で見えない）
   limb(ctx, [[5, -8], [11, 3.5], [15, 11.5]], PANTS, 6);
   ellipse(ctx, 16.6, 12.6, 3.6, 2.2, '#ffffff');
-  // 左腕（机の上に置いている）
-  limb(ctx, [[-8, -27], [-10.5, -22], [-6.5, -26.5]], tone(O, -0.1), 5.4);
+  // 左腕（勉強中は机の上に置き、作業中はキーボードを打つ）
+  const keyL = typing && Math.floor(t / 180) % 2 === 0 ? 0.8 : 0;
+  const keyR = typing && Math.floor(t / 180) % 2 === 1 ? 0.8 : 0;
+  if (typing) {
+    limb(ctx, [[-8, -27], [-11.5, -23], [-7.5, -29.5 + keyL]], tone(O, -0.1), 5.4);
+    ellipse(ctx, -7.5, -30 + keyL, 2.3, 2.2, S);
+  } else {
+    limb(ctx, [[-8, -27], [-10.5, -22], [-6.5, -26.5]], tone(O, -0.1), 5.4);
+  }
   // 体（後ろ姿）
   shape(ctx, BODY, O);
   shape(ctx, 'M -10,-9 C -12,-18 -11,-27 -6,-30 C -6.5,-24 -6.5,-16 -5,-8 C -7,-8.2 -8.6,-8.5 -10,-9 Z', tone(O, -0.1), null);
   shape(ctx, HOOD_BACK, tone(O, -0.14));
   shape(ctx, 'M -4,-28 C -3,-24.5 3,-24.5 4,-28', null, tone(O, -0.28), 0.8);
+  if (typing) {
+    limb(ctx, [[8, -27], [12.5, -23], [9, -29.5 + keyR]], O, 5.4);
+    ellipse(ctx, 9, -30 + keyR, 2.3, 2.2, S);
+  }
   // 右腕（ペンを動かす）
-  limb(ctx, [[8, -27], [13, -22.5], [11 + pen, -29]], O, 5.4);
-  ellipse(ctx, 11 + pen, -29.6, 2.3, 2.2, S);
-  ctx.strokeStyle = '#e8b04a';
-  ctx.lineWidth = 1.2;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(11.5 + pen, -30);
-  ctx.lineTo(13.5 + pen, -34);
-  ctx.stroke();
+  if (!typing) limb(ctx, [[8, -27], [13, -22.5], [11 + pen, -29]], O, 5.4);
+  if (!typing) {
+    ellipse(ctx, 11 + pen, -29.6, 2.3, 2.2, S);
+    ctx.strokeStyle = '#e8b04a';
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(11.5 + pen, -30);
+    ctx.lineTo(13.5 + pen, -34);
+    ctx.stroke();
+  }
   // 首と頭（後ろから）
   ctx.save();
   ctx.translate(0, bob);
@@ -441,6 +454,6 @@ export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: A
   if (pose === 'front') front(ctx, a, t + offset, 'phone');
   else if (pose === 'game' || pose === 'tea' || pose === 'meal') front(ctx, a, t + offset, pose);
   else if (pose === 'sleep') sleep(ctx, a, t + offset, scale);
-  else back(ctx, a, t + offset);
+  else back(ctx, a, t + offset, pose === 'work');
   ctx.restore();
 }

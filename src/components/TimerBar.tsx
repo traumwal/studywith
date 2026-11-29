@@ -4,14 +4,17 @@ import { categoryColor } from '../lib/color';
 import { isLongBreak, pomodoroRemainingMs, presetOf } from '../lib/pomodoro';
 import { formatClock } from '../lib/time';
 import { elapsedSec, useNow, type ActiveTimer } from '../hooks/useStudyTimer';
+import type { HomeState } from '../lib/home';
 import type { Activity } from '../types';
 
 interface Props {
   categories: string[];
   timer: ActiveTimer | null;
-  /** 勉強していないときに何をしているか（記録はしない） */
-  activity: Activity;
+  /** 家にいるか・家で何をしているか（記録はしない） */
+  home: HomeState;
   onActivity: (a: Activity) => void;
+  onComeHome: () => void;
+  onGoOut: () => void;
   onStart: (category: string, pomodoro?: PomodoroPresetId) => void;
   onPause: () => void;
   onResume: () => void;
@@ -23,11 +26,13 @@ const LAST_CATEGORY_KEY = 'studyroom:v1:lastCategory';
 const LAST_MODE_KEY = 'studyroom:v1:lastTimerMode';
 type Mode = 'normal' | PomodoroPresetId;
 
-const ACTIVITY_CHOICES: [Activity, string][] = [
-  ['idle', '🛋 ごろごろ'],
-  ['meal', '🍚 ごはん'],
-  ['game', '🎮 ゲーム'],
-  ['sleep', '💤 寝る'],
+const ACTIVITY_CHOICES: [Activity, string, string][] = [
+  ['idle', '🛋', 'ごろごろ'],
+  ['meal', '🍚', 'ごはん'],
+  ['bath', '🛁', 'お風呂'],
+  ['game', '🎮', 'ゲーム'],
+  ['work', '💻', '作業'],
+  ['sleep', '💤', '寝る'],
 ];
 
 /** 残り時間 12:34 */
@@ -38,8 +43,9 @@ function mmss(ms: number) {
 const FORGOT_STOP_SEC = 6 * 60 * 60;
 
 /** 分野を選んでスタート / 休憩 / ストップ */
-export function TimerBar({ categories, timer, activity, onActivity, onStart, onPause, onResume, onStop, onChangeCategory }: Props) {
+export function TimerBar({ categories, timer, home, onActivity, onComeHome, onGoOut, onStart, onPause, onResume, onStop, onChangeCategory }: Props) {
   const now = useNow(1000, !!timer);
+  const [choosing, setChoosing] = useState(false);
   const [category, setCategory] = useState(() => {
     const last = localStorage.getItem(LAST_CATEGORY_KEY);
     return last && categories.includes(last) ? last : categories[0] ?? '';
@@ -80,16 +86,45 @@ export function TimerBar({ categories, timer, activity, onActivity, onStart, onP
   }, [timer, elapsed, running, pomo, remaining, pomoState]);
 
   if (!timer) {
+    const current = ACTIVITY_CHOICES.find(([id]) => id === home.activity) ?? ACTIVITY_CHOICES[0];
     return (
       <div className="timer-bar">
-        <div className="activity" role="radiogroup" aria-label="なにしてる？">
-          <span className="activity-label">なにしてる？</span>
-          {ACTIVITY_CHOICES.map(([id, label]) => (
-            <button key={id} role="radio" aria-checked={activity === id} className={`act ${activity === id ? 'selected' : ''}`} onClick={() => onActivity(id)}>
-              {label}
+        {home.atHome ? (
+          <div className="home-row">
+            <span className="activity-label">いまは</span>
+            <button className="act now" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>
+              {current[1]} {current[2]} <span aria-hidden="true">{choosing ? '▴' : '▾'}</span>
             </button>
-          ))}
-        </div>
+            <button className="act out" onClick={onGoOut}>
+              🚪 いってきます
+            </button>
+          </div>
+        ) : (
+          <div className="home-row">
+            <span className="away-label">外出中</span>
+            <button className="act home" onClick={onComeHome}>
+              🏠 ただいま
+            </button>
+          </div>
+        )}
+        {home.atHome && choosing && (
+          <div className="activity" role="radiogroup" aria-label="なにしてる？">
+            {ACTIVITY_CHOICES.map(([id, icon, label]) => (
+              <button
+                key={id}
+                role="radio"
+                aria-checked={home.activity === id}
+                className={`act ${home.activity === id ? 'selected' : ''}`}
+                onClick={() => {
+                  onActivity(id);
+                  setChoosing(false);
+                }}
+              >
+                {icon} {label}
+              </button>
+            ))}
+          </div>
+        )}
         <select
           className="category-select"
           value={category}

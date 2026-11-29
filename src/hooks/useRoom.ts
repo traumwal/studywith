@@ -86,7 +86,9 @@ export function useRoom(backend: Backend, room: Room | null, profile: UserProfil
     }
   };
 
-  const studyingCount = seats.filter((s) => effectiveStatus(s.presence, now) === 'studying').length;
+  const statuses = seats.map((s) => effectiveStatus(s.presence, now));
+  const studyingCount = statuses.filter((s) => s === 'studying').length;
+  const homeCount = statuses.filter((s) => s !== 'offline').length;
 
-  return { seats, scheduler, who, live, cooling, sendStamp, studyingCount, now };
+  return { seats, scheduler, who, live, cooling, sendStamp, studyingCount, homeCount, now };
 }

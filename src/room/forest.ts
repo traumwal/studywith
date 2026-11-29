@@ -43,11 +43,15 @@ export interface DeskLook {
   arm: string;
   /** 勉強中（机のライトとパソコンの画面が灯る） */
   lit: boolean;
+  /** 作業中（パソコンの画面だけ灯る） */
+  screen?: boolean;
 }
 
 export interface HouseLook {
   phase: HousePhase;
   desks: [DeskLook, DeskLook];
+  /** 誰かがお風呂に入っている（お風呂の扉の窓が灯る） */
+  bath?: boolean;
 }
 
 /** 何も設定が無い席の机（モックアップの色） */
@@ -97,6 +101,7 @@ export const LABEL_OFFSET = {
   sofa: { bubble: [-4, 4, 42] as Vec, name: [8, 10, -8] as Vec },
   bed: { bubble: [0, 0, 14] as Vec, name: [4, 14, -4] as Vec },
   dining: { bubble: [-4, 4, 42] as Vec, name: [2, 20, 6] as Vec },
+  bath: { bubble: [0, 0, 27] as Vec, name: [4, 0, -5] as Vec },
 };
 
 /** 家が画面に収まるように置くための、家の外形（拡大前の単位・P の原点からのずれ） */
@@ -389,6 +394,7 @@ function drawBack(iso: Iso, look: HouseLook) {
   box(58, 0, 0, 2, 2, 40, W.beam);
   box(58, 42, 0, 2, 2, 40, W.beam);
   box(0, 42, 0, 2, 2, 40, W.beam);
+  drawBathDoor(iso, look.bath ?? false);
   // ロフトの下の本棚
   box(4, 44, 0, 34, 2, 30, W.beam);
   for (let k = 0; k < 3; k++) {
@@ -422,7 +428,7 @@ function drawBack(iso: Iso, look: HouseLook) {
     box(x, 13.5, 40, 1.5, 1.5, 11, d.legs);
     box(x + 18.5, 13.5, 40, 1.5, 1.5, 11, d.legs);
     box(x, 4, 51, 20, 11, 1.5, d.top);
-    const screen = d.lit ? (NIGHT ? '#bfe8ff' : '#7fc4f0') : '#2a3a5a';
+    const screen = d.lit || d.screen ? (NIGHT ? '#bfe8ff' : '#7fc4f0') : '#2a3a5a';
     box(x + 6, 5, 52.5, 8, 6, 0.6, '#c8ccd4');
     flatXZ(x + 6, 5, 53, 8, 6, '#3a3a44');
     flatXZ(x + 6.6, 5.1, 53.6, 6.8, 4.8, screen);
@@ -433,6 +439,7 @@ function drawBack(iso: Iso, look: HouseLook) {
     // 机のライト（アームと笠）
     box(x + 16, 6, 52.5, 2, 2, 8, d.arm);
     box(x + 12, 6, 60, 6, 4, 2, d.chair);
+    if (d.screen && !d.lit) light(x + 10, 5, 56, 16, '160,210,255', 0.35);
     if (d.lit) {
       light(x + 10, 5, 56, 16, '160,210,255', 0.35);
       light(x + 13, 10, 56, 30, '255,205,125', 0.42);
@@ -628,6 +635,53 @@ function drawFront(iso: Iso) {
   vine(-4, 24, 96, 30, 10);
   vine(-4, 60, 90, 22, 11);
   vine(46, -4, 98, 28, 12);
+}
+
+// ───── お風呂 ─────
+
+/** お風呂の扉の位置（勉強部屋のロフトの下・階段の横の壁。x = 60 の面） */
+const BATH = { x: 60, y: 24, w: 12, h: 21 };
+
+/** お風呂に入っている人の吹き出しと看板を出す位置（扉の前）。2 人なら少しずらす */
+export function bathSpots(count: number): Vec[] {
+  const at: Vec = [BATH.x + 1, BATH.y + BATH.w / 2, 0];
+  if (count <= 1) return [at];
+  return [
+    [at[0], at[1] - 4, 0],
+    [at[0], at[1] + 4, 0],
+  ];
+}
+
+/** 扉：のれん（ゆ）と、すりガラスの小窓。入っている人がいれば窓が暖色に灯る */
+function drawBathDoor(iso: Iso, inUse: boolean) {
+  const { x, y, w, h } = BATH;
+  const X = x + 0.05;
+  iso.flatYZ(X, y - 1, 0, w + 2, h + 1, '#5a3a24');
+  iso.flatYZ(X + 0.05, y, 0, w, h, '#b48a58');
+  iso.flatYZ(X + 0.1, y + w / 2 - 0.2, 0, 0.4, h, '#8a6440');
+  // すりガラスの小窓
+  iso.flatYZ(X + 0.1, y + 2, 12, w - 4, 4, inUse ? '#ffe2a0' : '#d8e4ea');
+  if (inUse) iso.light(X + 1, y + w / 2, 14, 16, '255,200,120', 0.45);
+  // のれん（2 枚。白い湯気の線）
+  for (const [o, c] of [[0.5, '#2f5a9a'], [w / 2 + 0.2, '#2f5a9a']] as const) {
+    iso.flatYZ(X + 0.2, y + o, h - 9, w / 2 - 0.7, 8, c);
+    iso.flatYZ(X + 0.25, y + o + 1.2, h - 5, w / 2 - 3, 0.7, '#ffffff');
+  }
+  iso.flatYZ(X + 0.2, y - 0.5, h - 1.2, w + 1, 0.8, '#3a3a44');
+}
+
+/** 入っている人がいるときだけ毎フレーム描く、扉の上から立つ湯気 */
+export function drawBathSteam(iso: Iso, t: number) {
+  const { x, y, w, h } = BATH;
+  const g = iso.g;
+  for (let i = 0; i < 4; i++) {
+    const s = (t / 1800 + i / 4) % 1;
+    const [sx, sy] = iso.P(x + 1.5 + s * 2, y + 2 + ((i * 3.3) % (w - 3)), h + 1 + s * 10);
+    g.fillStyle = `rgba(255,255,255,${0.75 * (1 - s)})`;
+    g.beginPath();
+    g.arc(sx + Math.sin(t / 400 + i) * 0.8, sy, 1.2 + s * 1.6, 0, Math.PI * 2);
+    g.fill();
+  }
 }
 
 /** 毎フレーム描く動く部分：電球の点滅（消えている電球を上から描く）と鍋の湯気 */

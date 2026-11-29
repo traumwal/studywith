@@ -64,7 +64,7 @@ service cloud.firestore {
         function validMessage(d) {
           return d.keys().hasOnly(['senderId', 'kind', 'text', 'createdAt'])
             && d.senderId == request.auth.uid
-            && d.kind in ['stamp', 'auto-start', 'auto-break', 'auto-stop']
+            && d.kind in ['stamp', 'auto-start', 'auto-break', 'auto-stop', 'auto-home', 'auto-out', 'auto-sleep']
             && d.text is string
             && d.text.size() > 0
             && d.text.size() <= 40                                   // MAX_MESSAGE_LEN

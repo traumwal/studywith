@@ -13,9 +13,16 @@ export function toneOf(profile: UserProfile): Tone {
 }
 
 /** 自動メッセージの文章を組み立てる（例：英語 50分 終わった） */
-export function autoMessageText(tone: Tone, kind: AutoKind, category: string, durationSec = 0): string {
+export function autoMessageText(tone: Tone, kind: AutoKind, category = '', durationSec = 0): string {
   const t = TONES.find((x) => x.id === tone) ?? TONES[0];
-  const template = kind === 'auto-start' ? t.start : kind === 'auto-break' ? t.break : t.stop;
+  const template = {
+    'auto-start': t.start,
+    'auto-break': t.break,
+    'auto-stop': t.stop,
+    'auto-home': t.home,
+    'auto-out': t.out,
+    'auto-sleep': t.sleep,
+  }[kind];
   const text = template.replace('{分野}', category).replace('{時間}', formatDuration(durationSec));
   return clampText(text);
 }

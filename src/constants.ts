@@ -15,12 +15,8 @@ export const DEFAULT_CATEGORIES = [
 /** 1部屋の最大人数（いまは 2 人用の部屋。変えるときは firestore.rules も合わせる） */
 export const MAX_ROOM_MEMBERS = 2;
 
-/** この時間 presence が更新されなければオフライン扱いにする */
-export const PRESENCE_STALE_MS = 5 * 60 * 1000;
 /** 開いている間に updatedAt だけを送り直す間隔 */
 export const PRESENCE_HEARTBEAT_MS = 60 * 1000;
-/** 「寝る」を選んだまま閉じた人を、ベッドで寝ていることにしておく時間（これを過ぎたらオフライン） */
-export const SLEEP_KEEP_MS = 12 * 60 * 60 * 1000;
 
 /** これより短い記録は保存しない（押し間違い対策） */
 export const MIN_SESSION_SEC = 60;
@@ -64,11 +60,11 @@ export const POMODORO_MESSAGE_FRESH_MS = 2 * 60 * 1000;
 export const TIMELINE_DAY_START_HOUR = 6;
 
 /** 自動メッセージの口調。{分野} {時間} はその時の分野と勉強時間に置き換わる */
-export const TONES: { id: Tone; label: string; start: string; break: string; stop: string }[] = [
-  { id: 'plain', label: 'ふつう', start: '{分野} 開始', break: 'ちょっと休憩', stop: '{分野} {時間} 終わった' },
-  { id: 'cat', label: 'ねこ', start: '{分野} するにゃ', break: 'ひと休みにゃ', stop: '{分野} {時間} できたにゃ' },
-  { id: 'casual', label: 'ゆるい', start: '{分野}やるか〜', break: 'ちょっと休憩〜', stop: '{分野} {時間} おわり〜' },
-  { id: 'genki', label: '元気', start: '{分野} スタート！', break: '休憩タイム！', stop: '{分野} {時間} やりきった！' },
+export const TONES: { id: Tone; label: string; start: string; break: string; stop: string; home: string; out: string; sleep: string }[] = [
+  { id: 'plain', label: 'ふつう', start: '{分野} 開始', break: 'ちょっと休憩', stop: '{分野} {時間} 終わった', home: 'ただいま', out: 'いってきます', sleep: 'おやすみ' },
+  { id: 'cat', label: 'ねこ', start: '{分野} するにゃ', break: 'ひと休みにゃ', stop: '{分野} {時間} できたにゃ', home: 'ただいまにゃ', out: 'いってくるにゃ', sleep: 'おやすみにゃ' },
+  { id: 'casual', label: 'ゆるい', start: '{分野}やるか〜', break: 'ちょっと休憩〜', stop: '{分野} {時間} おわり〜', home: 'ただいま〜', out: 'いってきま〜す', sleep: 'おやすみ〜' },
+  { id: 'genki', label: '元気', start: '{分野} スタート！', break: '休憩タイム！', stop: '{分野} {時間} やりきった！', home: 'ただいま！', out: 'いってきます！', sleep: 'おやすみなさい！' },
 ];
 
 export const HAIR_STYLES: { id: HairStyle; label: string }[] = [

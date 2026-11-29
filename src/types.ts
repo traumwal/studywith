@@ -53,10 +53,14 @@ export interface Room {
   memberIds: string[];
 }
 
-export type PresenceStatus = 'studying' | 'break' | 'away' | 'eating' | 'gaming' | 'sleeping' | 'offline';
+/**
+ * away はごろごろ（家にいるときの基本の状態）、offline は外出中（家にいない）。
+ * eating / bathing / gaming / working / sleeping は「なにしてる？」で選んだこと（記録はしない）
+ */
+export type PresenceStatus = 'studying' | 'break' | 'away' | 'eating' | 'bathing' | 'gaming' | 'working' | 'sleeping' | 'offline';
 
 /** 勉強していないときに「なにしてる？」で選ぶこと（記録はしない） */
-export type Activity = 'idle' | 'meal' | 'game' | 'sleep';
+export type Activity = 'idle' | 'meal' | 'bath' | 'game' | 'work' | 'sleep';
 
 /** rooms/{roomId}/presence/{uid} に置く、リアルタイムで共有する短いデータ */
 export interface Presence {
@@ -69,6 +73,8 @@ export interface Presence {
   startedAt: number | null;
   /** このセッションで、今の区間より前に勉強した秒数（休憩を除く） */
   accumulatedSec: number;
+  /** 「なにしてる？」で選んだことを始めた時刻（ごはんは 1 時間でごろごろに戻る、などに使う。古いデータには無い） */
+  activitySince?: number | null;
   updatedAt: number;
 }
 
@@ -93,7 +99,7 @@ export interface TimelineEntry {
   endedAt: number;
 }
 
-export type MessageKind = 'stamp' | 'auto-start' | 'auto-break' | 'auto-stop';
+export type MessageKind = 'stamp' | 'auto-start' | 'auto-break' | 'auto-stop' | 'auto-home' | 'auto-out' | 'auto-sleep';
 
 /** rooms/{roomId}/messages/{id}：部屋の中を流れるスタンプと自動メッセージ */
 export interface RoomMessage {

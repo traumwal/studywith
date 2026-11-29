@@ -12,6 +12,9 @@ describe('auto messages', () => {
     expect(autoMessageText('plain', 'auto-stop', '英語', 50 * 60)).toBe('英語 50分 終わった');
     expect(autoMessageText('cat', 'auto-stop', 'TOEIC', 80 * 60)).toBe('TOEIC 1時間20分 できたにゃ');
     expect(autoMessageText('genki', 'auto-start', 'CG')).toBe('CG スタート！');
+    expect(autoMessageText('plain', 'auto-home')).toBe('ただいま');
+    expect(autoMessageText('cat', 'auto-out')).toBe('いってくるにゃ');
+    expect(autoMessageText('casual', 'auto-sleep')).toBe('おやすみ〜');
   });
 
   it('keeps messages within the length limit', () => {
