@@ -3,12 +3,12 @@ import { categoryColor } from '../lib/color';
 import type { Avatar, PresenceStatus } from '../types';
 import { drawCharacter, type AvatarPose } from './avatar';
 import { drawComments, type CommentScheduler } from './comments';
+import { buildSkyStrip, drawMoon, paintSkyCanvas, SKY_SPEED } from './sky';
 import { dayPhase, deskSetOf, effectiveStatus, shortDuration, studiedSec, type Seat } from './draw';
 import {
   DEFAULT_DESKS,
   DESK_SEATS,
   drawAnimated,
-  drawBackdrop,
   drawHouseLayer,
   HOUSE_BOUNDS,
   Iso,
@@ -92,9 +92,8 @@ function bubbleAligns(occupants: Occupant[]): BubbleAlign[] {
 
 interface Layers {
   key: string;
-  /** 背景（空）と家の奥。画面全体の大きさ */
+  /** 家の奥・途中・手前の 3 枚。家のまわりだけの大きさ（at の位置に写す） */
   back: HTMLCanvasElement;
-  /** 家の手前の 2 枚は、家のまわりだけの大きさ（at の位置に写す） */
   mid: HTMLCanvasElement;
   front: HTMLCanvasElement;
   at: [number, number];
@@ -102,7 +101,7 @@ interface Layers {
   bulbs: Iso['bulbs'];
 }
 
-/** 家の手前の部分が入る範囲（拡大前の単位・P の原点からのずれ）。木の葉と浮島の分だけ広めにとる */
+/** 家が入る範囲（拡大前の単位・P の原点からのずれ）。木の葉と浮島の分だけ広めにとる */
 const LAYER_RECT = { left: -140, right: 160, top: -190, bottom: 150 };
 
 /**
@@ -116,7 +115,6 @@ function renderLayers(
   ox: number,
   oy: number,
   look: HouseLook,
-  backdrop: HTMLCanvasElement,
 ): Omit<Layers, 'key'> {
   const lights: Light[] = [];
   const bulbs: Iso['bulbs'] = [];
@@ -124,20 +122,19 @@ function renderLayers(
   const y0 = Math.max(0, Math.floor((oy + LAYER_RECT.top) * k));
   const x1 = Math.min(cw, Math.ceil((ox + LAYER_RECT.right) * k));
   const y1 = Math.min(ch, Math.ceil((oy + LAYER_RECT.bottom) * k));
-  const make = (layer: HouseLayer, full: boolean) => {
+  const make = (layer: HouseLayer) => {
     const c = document.createElement('canvas');
-    c.width = full ? cw : Math.max(1, x1 - x0);
-    c.height = full ? ch : Math.max(1, y1 - y0);
+    c.width = Math.max(1, x1 - x0);
+    c.height = Math.max(1, y1 - y0);
     const g = c.getContext('2d')!;
-    if (full) g.drawImage(backdrop, 0, 0, cw, ch);
-    g.setTransform(k, 0, 0, k, full ? 0 : -x0, full ? 0 : -y0);
+    g.setTransform(k, 0, 0, k, -x0, -y0);
     const iso = new Iso(g, ox, oy, look.phase === 'night');
     drawHouseLayer(iso, layer, look);
     lights.push(...iso.lights);
     bulbs.push(...iso.bulbs);
     return c;
   };
-  return { back: make('back', true), mid: make('mid', false), front: make('front', false), at: [x0, y0], lights, bulbs };
+  return { back: make('back'), mid: make('mid'), front: make('front'), at: [x0, y0], lights, bulbs };
 }
 
 function glowAt(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, a: number) {
@@ -200,6 +197,7 @@ function bubbleOf(o: Occupant, now: number): [string, string] {
 export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const skyRef = useRef<HTMLCanvasElement>(null);
   const seatsRef = useRef(seats);
   seatsRef.current = seats;
   const commentsRef = useRef(comments);
@@ -216,7 +214,8 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || size.w === 0 || size.h === 0) return;
+    const skyCanvas = skyRef.current;
+    if (!canvas || !skyCanvas || size.w === 0 || size.h === 0) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -224,7 +223,10 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
     let stopped = false;
     const t0 = performance.now();
     let layers: Layers | null = null;
-    let backdrop: { key: string; image: HTMLCanvasElement } | null = null;
+    /** 空の canvas に描いてある帯（時間帯と大きさ） */
+    let skyKey = '';
+    /** 空の canvas を最後にずらした量（雲が 1 ドット動いたときだけ CSS を書き換える） */
+    let skyShift = '';
 
     const render = () => {
       const dpr = window.devicePixelRatio || 1;
@@ -247,14 +249,30 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
       const ox = cw / 2 / k - (B.left + B.right) / 2;
       const oy = (top + bottom) / 2 / k - (B.top + B.bottom) / 2;
 
-      // 背景（空と下の景色）と家：時間帯・大きさ・机の見た目が変わったときだけ描き直す
-      const look: HouseLook = { phase, desks: deskLooks(list, nowMs) };
-      const bgKey = `${phase}|${cw}x${ch}|${k}`;
-      const key = `${bgKey}|${JSON.stringify(look.desks)}`;
-      if (layers?.key !== key) {
-        if (backdrop?.key !== bgKey) backdrop = { key: bgKey, image: drawBackdrop(cw / k, ch / k, phase) };
-        layers = { key, ...renderLayers(cw, ch, k, ox, oy, look, backdrop.image) };
+      // 空（家の下の canvas）：網点の入道雲が右から左へ流れる。
+      // 帯は時間帯と大きさが変わったときだけ描き、流れは CSS の transform でずらすだけにする
+      const dot = Math.max(2, Math.round(k));
+      const skyW = Math.ceil(cw / dot);
+      const skyH = Math.ceil(ch / dot);
+      const stripW = Math.max(640, skyW * 2);
+      const key0 = `${phase}|${skyW}x${skyH}|${dot}|${dpr}`;
+      if (skyKey !== key0) {
+        paintSkyCanvas(skyCanvas, buildSkyStrip(stripW, skyH, phase), skyW);
+        skyCanvas.style.width = `${(skyCanvas.width * dot) / dpr}px`;
+        skyCanvas.style.height = `${(skyH * dot) / dpr}px`;
+        skyKey = key0;
+        skyShift = '';
       }
+      const shift = `translateX(${-((Math.floor(t * SKY_SPEED) % stripW) * dot) / dpr}px)`;
+      if (skyShift !== shift) {
+        skyCanvas.style.transform = shift;
+        skyShift = shift;
+      }
+
+      // 家：時間帯・大きさ・机の見た目が変わったときだけ描き直す
+      const look: HouseLook = { phase, desks: deskLooks(list, nowMs) };
+      const key = `${phase}|${cw}x${ch}|${k}|${JSON.stringify(look.desks)}`;
+      if (layers?.key !== key) layers = { key, ...renderLayers(cw, ch, k, ox, oy, look) };
 
       const occupants = placeOccupants(list, nowMs);
       const iso = new Iso(ctx, ox, oy, phase === 'night');
@@ -268,7 +286,8 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       };
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(layers.back, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.drawImage(layers.back, ...layers.at);
       drawAvatars('desk');
       ctx.drawImage(layers.mid, ...layers.at);
       drawAvatars('sofa');
@@ -277,17 +296,20 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
       drawAnimated(iso, layers.bulbs, t);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-      // 時間帯の暗さと明かり
-      if (phase === 'night') {
-        ctx.fillStyle = 'rgba(4,8,34,0.38)';
+      // 時間帯の暗さと明かり。暗さは家とアバターにだけかける（空はもう時間帯の色）
+      if (phase !== 'day') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = phase === 'night' ? 'rgba(4,8,34,0.38)' : 'rgba(120,40,60,0.10)';
         ctx.fillRect(0, 0, cw, ch);
+        ctx.restore();
+      }
+      if (phase === 'night') {
+        drawMoon(ctx, cw, ch, dot);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (const l of layers.lights) glowAt(ctx, l.x * k, l.y * k, l.r * k, l.rgb, l.a);
         ctx.restore();
-      } else if (phase === 'evening') {
-        ctx.fillStyle = 'rgba(120,40,60,0.10)';
-        ctx.fillRect(0, 0, cw, ch);
       }
 
       // コメントと吹き出し・看板は、夜でも読めるよう暗さの後に描く
@@ -327,6 +349,7 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
 
   return (
     <div ref={wrapRef} className="house-canvas-wrap">
+      <canvas ref={skyRef} className="house-sky" aria-hidden="true" />
       <canvas ref={canvasRef} className="house-canvas" role="img" aria-label="家" />
     </div>
   );

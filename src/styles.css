@@ -100,7 +100,10 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 /* ───── 家（画面全体）と、上に重ねる UI ───── */
 .house { position: fixed; inset: 0; overflow: hidden; background: #1c56d0; }
 .house-canvas-wrap { position: absolute; inset: 0; }
-.house-canvas { display: block; width: 100%; height: 100%; }
+.house-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* 空：ドットの解像度の canvas を拡大して置き、雲の流れは transform でずらす（RoomCanvas） */
+.house-canvas-wrap { overflow: hidden; }
+.house-sky { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; will-change: transform; }
 
 .glass {
   background: rgba(20, 22, 40, 0.58); color: #fff; border: 1px solid rgba(255, 255, 255, 0.14);
