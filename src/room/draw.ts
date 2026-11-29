@@ -62,7 +62,7 @@ export function deskSetOf(avatar: Avatar | undefined): DeskSet {
 }
 
 /** 頭上の表示用。例: 45分 / 1時間20分 */
-function shortDuration(sec: number): string {
+export function shortDuration(sec: number): string {
   const min = Math.floor(sec / 60);
   if (min < 60) return `${min}分`;
   const h = Math.floor(min / 60);
