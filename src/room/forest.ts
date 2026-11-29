@@ -73,10 +73,20 @@ export function sofaSeats(count: number): Vec[] {
   ];
 }
 
+/** ベッド（寝室のロフト）で寝る位置。枕の真ん中・敷布団の高さ。枕は 2 つ */
+export function bedSpots(count: number): Vec[] {
+  if (count <= 1) return [[116, 5.5, 55]];
+  return [
+    [115, 5.5, 55],
+    [127, 5.5, 55],
+  ];
+}
+
 /** 吹き出しと名前の看板の位置（座る位置からのずれ） */
 export const LABEL_OFFSET = {
   desk: { bubble: [0.5, -5, 33] as Vec, name: [10.5, 5, -7] as Vec },
   sofa: { bubble: [-4, 4, 42] as Vec, name: [8, 10, -8] as Vec },
+  bed: { bubble: [0, 0, 14] as Vec, name: [4, 14, -4] as Vec },
 };
 
 /** 家が画面に収まるように置くための、家の外形（拡大前の単位・P の原点からのずれ） */
@@ -352,10 +362,7 @@ function drawBack(iso: Iso, look: HouseLook) {
   box(99, 5, 58, 3, 3, 4, '#ffe7a0');
   light(100.5, 6.5, 60, 16, '255,210,130', 0.4);
   garland([96, 0, 72], [140, 0, 72], 10, 4, 1);
-  box(96, 32, 50, 44, 1, 8, W.rail);
-  for (let x = 96; x <= 140; x += 5) box(x, 32, 50, 1, 1, 8, W.rail);
-  vine(108, 33, 49, 14, 3);
-  vine(130, 33, 49, 10, 4);
+  // 手すりは寝ているアバターより手前なので drawMid で描く
 
   // ── 階段 ──
   for (let i = 0; i < 10; i++) box(60 + i * 4, 4, 0, 4, 14, 40 - i * 4, W.floor2, { top: W.floor3 });
@@ -440,6 +447,11 @@ function drawMid(iso: Iso, look: HouseLook) {
   garland([0, 44, 50], [60, 44, 50], 10, 3, 3);
   vine(14, 44, 39, 18, 5);
   vine(40, 44, 39, 12, 6);
+  // 寝室のロフトの手すり（ベッドで寝ているアバターより手前）
+  box(96, 32, 50, 44, 1, 8, W.rail);
+  for (let x = 96; x <= 140; x += 5) box(x, 32, 50, 1, 1, 8, W.rail);
+  vine(108, 33, 49, 14, 3);
+  vine(130, 33, 49, 10, 4);
 
   // ── リビング ──
   flatXY(8, 54, 0.1, 54, 44, '#c9503a');

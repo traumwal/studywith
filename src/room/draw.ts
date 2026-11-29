@@ -1,4 +1,4 @@
-import { DESK_SETS, PRESENCE_STALE_MS } from '../constants';
+import { DESK_SETS, PRESENCE_STALE_MS, SLEEP_KEEP_MS } from '../constants';
 import { categoryColor } from '../lib/color';
 import type { Avatar, DeskSet, Presence, PresenceStatus } from '../types';
 
@@ -48,6 +48,8 @@ export function seatPosition(index: number, seatCount: number, width: number) {
 /** presence の更新が古ければオフラインとみなす */
 export function effectiveStatus(p: Presence | undefined, now: number): PresenceStatus {
   if (!p) return 'offline';
+  // 「寝る」を選んで閉じた人は、しばらくベッドで寝ていることにする
+  if (p.status === 'sleeping') return now - p.updatedAt > SLEEP_KEEP_MS ? 'offline' : 'sleeping';
   if (now - p.updatedAt > PRESENCE_STALE_MS) return 'offline';
   return p.status;
 }

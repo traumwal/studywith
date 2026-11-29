@@ -7,6 +7,7 @@ import { Settings } from './components/Settings';
 import { Stats } from './components/Stats';
 import { TimerBar } from './components/TimerBar';
 import { MIN_SESSION_SEC, POMODORO_MESSAGE_FRESH_MS, type PomodoroPresetId } from './constants';
+import { useActivity } from './hooks/useActivity';
 import { usePresencePublisher } from './hooks/usePresencePublisher';
 import { useRoom } from './hooks/useRoom';
 import { useStudyTimer } from './hooks/useStudyTimer';
@@ -155,7 +156,8 @@ function Main({
 
   // 入っている部屋（同時に入れるのは 1 つ）
   const current = rooms?.find((r) => r.id === roomId) ?? rooms?.[0] ?? null;
-  usePresencePublisher(backend, profile, current?.id ?? null, timer);
+  const [activity, setActivity] = useActivity(profile.uid);
+  usePresencePublisher(backend, profile, current?.id ?? null, timer, activity);
   const house = useRoom(backend, current, profile);
   const { topRef, bottomRef, insets } = useHudInsets();
 
@@ -212,6 +214,8 @@ function Main({
 
   const handleStart = (category: string, pomodoro?: PomodoroPresetId) => {
     start(category, pomodoro);
+    // 勉強を終えたら「ごろごろ」に戻る
+    setActivity('idle');
     sendAuto('auto-start', category);
   };
 
@@ -346,6 +350,8 @@ function Main({
           <TimerBar
             categories={profile.categories}
             timer={timer}
+            activity={activity}
+            onActivity={setActivity}
             onStart={handleStart}
             onPause={handlePause}
             onResume={resume}

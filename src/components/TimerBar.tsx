@@ -4,10 +4,14 @@ import { categoryColor } from '../lib/color';
 import { isLongBreak, pomodoroRemainingMs, presetOf } from '../lib/pomodoro';
 import { formatClock } from '../lib/time';
 import { elapsedSec, useNow, type ActiveTimer } from '../hooks/useStudyTimer';
+import type { Activity } from '../types';
 
 interface Props {
   categories: string[];
   timer: ActiveTimer | null;
+  /** 勉強していないときに何をしているか（記録はしない） */
+  activity: Activity;
+  onActivity: (a: Activity) => void;
   onStart: (category: string, pomodoro?: PomodoroPresetId) => void;
   onPause: () => void;
   onResume: () => void;
@@ -19,6 +23,12 @@ const LAST_CATEGORY_KEY = 'studyroom:v1:lastCategory';
 const LAST_MODE_KEY = 'studyroom:v1:lastTimerMode';
 type Mode = 'normal' | PomodoroPresetId;
 
+const ACTIVITY_CHOICES: [Activity, string][] = [
+  ['idle', '🛋 ごろごろ'],
+  ['game', '🎮 ゲーム'],
+  ['sleep', '💤 寝る'],
+];
+
 /** 残り時間 12:34 */
 function mmss(ms: number) {
   const s = Math.ceil(ms / 1000);
@@ -27,7 +37,7 @@ function mmss(ms: number) {
 const FORGOT_STOP_SEC = 6 * 60 * 60;
 
 /** 分野を選んでスタート / 休憩 / ストップ */
-export function TimerBar({ categories, timer, onStart, onPause, onResume, onStop, onChangeCategory }: Props) {
+export function TimerBar({ categories, timer, activity, onActivity, onStart, onPause, onResume, onStop, onChangeCategory }: Props) {
   const now = useNow(1000, !!timer);
   const [category, setCategory] = useState(() => {
     const last = localStorage.getItem(LAST_CATEGORY_KEY);
@@ -71,6 +81,14 @@ export function TimerBar({ categories, timer, onStart, onPause, onResume, onStop
   if (!timer) {
     return (
       <div className="timer-bar">
+        <div className="activity" role="radiogroup" aria-label="なにしてる？">
+          <span className="activity-label">なにしてる？</span>
+          {ACTIVITY_CHOICES.map(([id, label]) => (
+            <button key={id} role="radio" aria-checked={activity === id} className={`act ${activity === id ? 'selected' : ''}`} onClick={() => onActivity(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
         <select
           className="category-select"
           value={category}

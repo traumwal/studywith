@@ -19,6 +19,8 @@ export const MAX_ROOM_MEMBERS = 2;
 export const PRESENCE_STALE_MS = 5 * 60 * 1000;
 /** 開いている間に updatedAt だけを送り直す間隔 */
 export const PRESENCE_HEARTBEAT_MS = 60 * 1000;
+/** 「寝る」を選んだまま閉じた人を、ベッドで寝ていることにしておく時間（これを過ぎたらオフライン） */
+export const SLEEP_KEEP_MS = 12 * 60 * 60 * 1000;
 
 /** これより短い記録は保存しない（押し間違い対策） */
 export const MIN_SESSION_SEC = 60;

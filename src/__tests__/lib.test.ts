@@ -5,7 +5,8 @@ import { normalizeRoomCode, generateRoomCode } from '../lib/code';
 import { categoryColor } from '../lib/color';
 import { deskSetOf, effectiveStatus, roomSize, seatPosition, studiedSec } from '../room/draw';
 import { elapsedSec } from '../hooks/useStudyTimer';
-import { DEFAULT_AVATAR, PRESENCE_STALE_MS } from '../constants';
+import { DEFAULT_AVATAR, PRESENCE_STALE_MS, SLEEP_KEEP_MS } from '../constants';
+import { presenceStatus } from '../hooks/usePresencePublisher';
 import type { Presence, StudySession } from '../types';
 
 const s = (category: string, startedAt: number, min: number): StudySession => ({
@@ -91,6 +92,22 @@ describe('presence', () => {
     expect(effectiveStatus(base, now)).toBe('studying');
     expect(effectiveStatus({ ...base, updatedAt: now - PRESENCE_STALE_MS - 1 }, now)).toBe('offline');
     expect(effectiveStatus(undefined, now)).toBe('offline');
+  });
+
+  it('keeps a sleeping friend in bed after they close the app, for a while', () => {
+    const sleeping: Presence = { ...base, status: 'sleeping', category: null, startedAt: null };
+    expect(effectiveStatus({ ...sleeping, updatedAt: now - PRESENCE_STALE_MS - 1 }, now)).toBe('sleeping');
+    expect(effectiveStatus({ ...sleeping, updatedAt: now - SLEEP_KEEP_MS - 1 }, now)).toBe('offline');
+    expect(effectiveStatus({ ...base, status: 'gaming', updatedAt: now - PRESENCE_STALE_MS - 1 }, now)).toBe('offline');
+  });
+
+  it('derives presence status from the timer and the chosen activity', () => {
+    const running = { category: 'x', startedAt: 0, accumulatedSec: 0, segmentStartedAt: now };
+    expect(presenceStatus(running, 'sleep')).toBe('studying');
+    expect(presenceStatus({ ...running, segmentStartedAt: null }, 'game')).toBe('break');
+    expect(presenceStatus(null, 'idle')).toBe('away');
+    expect(presenceStatus(null, 'game')).toBe('gaming');
+    expect(presenceStatus(null, 'sleep')).toBe('sleeping');
   });
 
   it('computes studied time excluding breaks', () => {
