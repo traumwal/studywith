@@ -71,20 +71,17 @@ export function TimerBar({ categories, timer, onStart, onPause, onResume, onStop
   if (!timer) {
     return (
       <div className="timer-bar">
-        <div className="category-picker" role="radiogroup" aria-label="分野">
+        <select
+          className="category-select"
+          value={category}
+          style={{ background: category ? categoryColor(category) : undefined }}
+          onChange={(e) => setCategory(e.target.value)}
+          aria-label="分野"
+        >
           {categories.map((c) => (
-            <button
-              key={c}
-              role="radio"
-              aria-checked={category === c}
-              className={`chip ${category === c ? 'selected' : ''}`}
-              style={category === c ? { background: categoryColor(c), borderColor: categoryColor(c) } : undefined}
-              onClick={() => setCategory(c)}
-            >
-              {c}
-            </button>
+            <option key={c}>{c}</option>
           ))}
-        </div>
+        </select>
         <div className="timer-mode" role="radiogroup" aria-label="タイマーの種類">
           {([['normal', 'ふつう'], ...POMODORO_PRESETS.map((p) => [p.id, `🍅 ${p.label}`])] as [Mode, string][]).map(([id, label]) => (
             <button
@@ -102,7 +99,7 @@ export function TimerBar({ categories, timer, onStart, onPause, onResume, onStop
           ))}
         </div>
         <button
-          className="btn primary big"
+          className="btn primary start"
           disabled={!category}
           onClick={() => {
             localStorage.setItem(LAST_CATEGORY_KEY, category);

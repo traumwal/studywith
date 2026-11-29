@@ -62,7 +62,7 @@ export function deskSetOf(avatar: Avatar | undefined): DeskSet {
 }
 
 /** 頭上の表示用。例: 45分 / 1時間20分 */
-function shortDuration(sec: number): string {
+export function shortDuration(sec: number): string {
   const min = Math.floor(sec / 60);
   if (min < 60) return `${min}分`;
   const h = Math.floor(min / 60);
@@ -189,6 +189,27 @@ const PALETTES: Record<DayPhase, ScenePalette> = {
     floorShadow: 'rgba(0,0,20,0.35)', water: '#081444', leaf: ['#0c1a1c', '#16302a', '#24402e'], trunk: '#1a1420', door: '#c0502e',
   },
 };
+
+/**
+ * 部屋のまわり（画面全体）の背景。部屋は空に浮かんでいるように見せる。
+ * 部屋と同じ空の色に、時間帯の暗さ（drawLighting と同じ）を重ねる。
+ */
+export function drawBackdrop(ctx: Ctx, width: number, height: number, now: Date) {
+  const phase = dayPhase(now);
+  const pal = PALETTES[phase];
+  const g = ctx.createLinearGradient(0, 0, 0, height);
+  g.addColorStop(0, pal.skyTop);
+  g.addColorStop(1, pal.skyBottom);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, width, height);
+  if (phase === 'evening') {
+    ctx.fillStyle = 'rgba(70,20,70,0.10)';
+    ctx.fillRect(0, 0, width, height);
+  } else if (phase === 'night') {
+    ctx.fillStyle = 'rgba(2,6,28,0.30)';
+    ctx.fillRect(0, 0, width, height);
+  }
+}
 
 // ───────────────────────── 空（網点の入道雲） ─────────────────────────
 

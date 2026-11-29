@@ -1,20 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createBackend, type Backend } from './backend';
 import { Login } from './components/Login';
 import { ProfileEditor } from './components/ProfileEditor';
-import { RoomSetup } from './components/RoomSetup';
-import { RoomView } from './components/RoomView';
+import { LogPanel, Panel, RoomPanel } from './components/HousePanels';
 import { Settings } from './components/Settings';
 import { Stats } from './components/Stats';
 import { TimerBar } from './components/TimerBar';
 import { MIN_SESSION_SEC, POMODORO_MESSAGE_FRESH_MS, type PomodoroPresetId } from './constants';
 import { usePresencePublisher } from './hooks/usePresencePublisher';
+import { useRoom } from './hooks/useRoom';
 import { useStudyTimer } from './hooks/useStudyTimer';
 import { normalizeRoomCode } from './lib/code';
 import { newProfile } from './lib/profile';
-import { autoMessageText, toneOf, type AutoKind } from './lib/messages';
+import { autoMessageText, stampsOf, toneOf, type AutoKind } from './lib/messages';
 import { saveSession } from './lib/record';
 import { formatDuration } from './lib/time';
+import { RoomCanvas } from './room/RoomCanvas';
 import type { AuthUser, Room, UserProfile } from './types';
 
 const PENDING_JOIN_KEY = 'studyroom:v1:pendingJoin';
@@ -92,7 +93,38 @@ function Splash() {
   );
 }
 
-type Tab = 'room' | 'stats' | 'settings';
+
+type PanelId = 'room' | 'log' | 'stats' | 'settings';
+
+const PANEL_TITLE: Record<PanelId, string> = { room: '部屋', log: 'LOG', stats: '記録', settings: '設定' };
+
+/** 上下の UI の板の高さを測る（家はこの間に置く。パネルとトーストの位置にも使う） */
+function useHudInsets() {
+  const topRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const [insets, setInsets] = useState({ top: 0, bottom: 0 });
+  useEffect(() => {
+    const measure = () => {
+      const top = topRef.current?.getBoundingClientRect();
+      const bottom = bottomRef.current?.getBoundingClientRect();
+      const next = {
+        top: top ? Math.ceil(top.bottom) : 0,
+        bottom: bottom ? Math.ceil(window.innerHeight - bottom.top) : 0,
+      };
+      setInsets((prev) => (prev.top === next.top && prev.bottom === next.bottom ? prev : next));
+    };
+    const ro = new ResizeObserver(measure);
+    if (topRef.current) ro.observe(topRef.current);
+    if (bottomRef.current) ro.observe(bottomRef.current);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  return { topRef, bottomRef, insets };
+}
 
 function Main({
   backend,
@@ -105,8 +137,7 @@ function Main({
 }) {
   const [rooms, setRooms] = useState<Room[] | null>(null);
   const [roomId, setRoomId] = useState<string | null>(() => localStorage.getItem(CURRENT_ROOM_KEY));
-  const [tab, setTab] = useState<Tab>('room');
-  const [addingRoom, setAddingRoom] = useState(false);
+  const [panel, setPanel] = useState<PanelId | null>(null);
   const [toast, setToast] = useState('');
   const [sessionVersion, setSessionVersion] = useState(0);
   const { timer, start, pause, resume, stop, changeCategory } = useStudyTimer(profile.uid, (events, next) => {
@@ -121,6 +152,14 @@ function Main({
   // 入っている部屋（同時に入れるのは 1 つ）
   const current = rooms?.find((r) => r.id === roomId) ?? rooms?.[0] ?? null;
   usePresencePublisher(backend, profile, current?.id ?? null, timer);
+  const house = useRoom(backend, current, profile);
+  const { topRef, bottomRef, insets } = useHudInsets();
+
+  // 部屋がまだ無ければ、部屋をつくる / 参加するパネルを開いたままにする
+  const noRoom = rooms !== null && !current;
+  const shownPanel: PanelId | null = noRoom && panel !== 'settings' && panel !== 'stats' ? 'room' : panel;
+  const closePanel = useCallback(() => setPanel(null), []);
+  const togglePanel = (id: PanelId) => setPanel((p) => (p === id ? null : id));
 
   /** スタート・休憩・ストップの自動メッセージを、入っている部屋に流す */
   const sendAuto = (kind: AutoKind, category: string, durationSec = 0) => {
@@ -152,8 +191,7 @@ function Main({
       const id = normalizeRoomCode(code);
       await backend.joinRoom(profile.uid, id);
       selectRoom(id);
-      setAddingRoom(false);
-      setTab('room');
+      setPanel(null);
     },
     [backend, profile.uid, selectRoom],
   );
@@ -202,92 +240,116 @@ function Main({
     setProfile(p);
   };
 
+  const status =
+    rooms === null
+      ? '読み込み中…'
+      : !current
+        ? '部屋をつくろう'
+        : house.studyingCount > 0
+          ? `${house.studyingCount}人が勉強中`
+          : 'いまは誰も勉強していません';
+
   return (
-    <div className="app">
-      <header className="app-header">
-        <span className="logo small">study room</span>
-        {rooms && rooms.length > 0 && (
-          <select
-            className="room-select"
-            value={addingRoom ? '__new' : current?.id}
-            onChange={(e) => {
-              if (e.target.value === '__new') {
-                setAddingRoom(true);
-              } else {
-                setAddingRoom(false);
-                selectRoom(e.target.value);
-              }
-              setTab('room');
-            }}
-            aria-label="部屋を選ぶ"
-          >
-            {rooms.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-            <option value="__new">＋ 部屋をつくる / 参加する</option>
-          </select>
-        )}
-        <nav className="tabs">
+    <div className="house" style={{ '--hud-top': `${insets.top}px`, '--hud-bottom': `${insets.bottom}px` } as CSSProperties}>
+      <RoomCanvas seats={house.seats} comments={house.scheduler} insetTop={insets.top} insetBottom={insets.bottom} />
+
+      <div className="hud-top" ref={topRef}>
+        <button
+          className={`house-name glass ${shownPanel === 'room' ? 'active' : ''}`}
+          aria-expanded={shownPanel === 'room'}
+          onClick={() => togglePanel('room')}
+        >
+          <i className={`status-dot ${house.studyingCount > 0 ? 'on' : ''}`} />
+          <span className="house-title">{current?.name ?? 'study room'}</span>
+          <small>{status}</small>
+          {backend.kind === 'local' && <span className="local-tag">ローカル</span>}
+        </button>
+        <nav className="hud-icons" aria-label="メニュー">
           {(
             [
-              ['room', '部屋'],
-              ['stats', '記録'],
-              ['settings', '設定'],
+              ['log', '📜', 'LOG'],
+              ['stats', '📊', '記録'],
+              ['settings', '⚙︎', '設定'],
             ] as const
-          ).map(([id, label]) => (
-            <button key={id} className={`tab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
-              {label}
+          ).map(([id, icon, label]) => (
+            <button
+              key={id}
+              className={`hud-icon glass ${shownPanel === id ? 'active' : ''}`}
+              aria-label={label}
+              aria-expanded={shownPanel === id}
+              disabled={id === 'log' && !current}
+              onClick={() => togglePanel(id)}
+            >
+              <span aria-hidden="true">{icon}</span>
+              <span className="hud-icon-label">{label}</span>
             </button>
           ))}
         </nav>
-      </header>
+      </div>
 
-      {backend.kind === 'local' && (
-        <div className="mode-banner">ローカルモード：このブラウザの中だけに保存されます（Firebase を設定すると友達と共有できます）</div>
-      )}
-
-      <main className="app-main">
-        {tab === 'room' &&
-          (rooms === null ? (
-            <p className="hint center">読み込み中…</p>
-          ) : addingRoom || !current ? (
-            <RoomSetup
+      {shownPanel && (
+        <Panel
+          title={PANEL_TITLE[shownPanel]}
+          side={shownPanel === 'room' ? 'left' : 'right'}
+          onClose={shownPanel === 'room' && noRoom ? undefined : closePanel}>
+          {shownPanel === 'room' && rooms && (
+            <RoomPanel
+              key={current?.id ?? 'none'}
+              rooms={rooms}
+              room={current}
+              seats={house.seats}
+              now={house.now}
+              localMode={backend.kind === 'local'}
+              onSelect={(id) => {
+                selectRoom(id);
+                setPanel(null);
+              }}
               onCreate={async (name) => {
                 const id = await backend.createRoom(profile.uid, name);
                 selectRoom(id);
-                setAddingRoom(false);
+                setPanel(null);
               }}
               onJoin={join}
-              onCancel={current ? () => setAddingRoom(false) : undefined}
             />
-          ) : (
-            <RoomView backend={backend} room={current} profile={profile} />
-          ))}
-        {tab === 'stats' && <Stats backend={backend} profile={profile} room={current} version={sessionVersion} />}
-        {tab === 'settings' && (
-          <Settings
-            backend={backend}
-            profile={profile}
-            rooms={rooms ?? []}
-            onSaveProfile={saveProfile}
-            onLeaveRoom={(id) => backend.leaveRoom(profile.uid, id)}
-          />
-        )}
-      </main>
+          )}
+          {shownPanel === 'log' && current && (
+            <LogPanel backend={backend} room={current} live={house.live} who={house.who} now={house.now} />
+          )}
+          {shownPanel === 'stats' && <Stats backend={backend} profile={profile} room={current} version={sessionVersion} />}
+          {shownPanel === 'settings' && (
+            <Settings
+              backend={backend}
+              profile={profile}
+              rooms={rooms ?? []}
+              onSaveProfile={saveProfile}
+              onLeaveRoom={(id) => backend.leaveRoom(profile.uid, id)}
+            />
+          )}
+        </Panel>
+      )}
 
-      <footer className="app-footer">
-        <TimerBar
-          categories={profile.categories}
-          timer={timer}
-          onStart={handleStart}
-          onPause={handlePause}
-          onResume={resume}
-          onStop={handleStop}
-          onChangeCategory={changeCategory}
-        />
-      </footer>
+      <div className="hud-bottom" ref={bottomRef}>
+        {current && (
+          <div className="stamps" role="group" aria-label="スタンプ">
+            {stampsOf(profile).map((s) => (
+              <button key={s} className="stamp" disabled={house.cooling} onClick={() => house.sendStamp(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="timer glass">
+          <TimerBar
+            categories={profile.categories}
+            timer={timer}
+            onStart={handleStart}
+            onPause={handlePause}
+            onResume={resume}
+            onStop={handleStop}
+            onChangeCategory={changeCategory}
+          />
+        </div>
+      </div>
 
       {toast && (
         <div className="toast" role="status">
