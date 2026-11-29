@@ -190,6 +190,27 @@ const PALETTES: Record<DayPhase, ScenePalette> = {
   },
 };
 
+/**
+ * 部屋のまわり（画面全体）の背景。部屋は空に浮かんでいるように見せる。
+ * 部屋と同じ空の色に、時間帯の暗さ（drawLighting と同じ）を重ねる。
+ */
+export function drawBackdrop(ctx: Ctx, width: number, height: number, now: Date) {
+  const phase = dayPhase(now);
+  const pal = PALETTES[phase];
+  const g = ctx.createLinearGradient(0, 0, 0, height);
+  g.addColorStop(0, pal.skyTop);
+  g.addColorStop(1, pal.skyBottom);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, width, height);
+  if (phase === 'evening') {
+    ctx.fillStyle = 'rgba(70,20,70,0.10)';
+    ctx.fillRect(0, 0, width, height);
+  } else if (phase === 'night') {
+    ctx.fillStyle = 'rgba(2,6,28,0.30)';
+    ctx.fillRect(0, 0, width, height);
+  }
+}
+
 // ───────────────────────── 空（網点の入道雲） ─────────────────────────
 
 /** 横に流すため、空は部屋より広い帯として 1 度だけ描いておく */
