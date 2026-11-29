@@ -258,6 +258,9 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 .add-session { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: var(--bg-2); padding: 10px; border-radius: 10px; margin: 8px 0; }
 .add-session select, .add-session input[type='datetime-local'] { flex: 1 1 160px; }
 
+.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.95rem; min-height: 32px; }
+.toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }
+
 .room-list { list-style: none; padding: 0; margin: 0; }
 .room-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .room-list code { color: var(--accent); }
@@ -288,6 +291,8 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
     left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); width: auto;
     top: calc(var(--hud-top) + 6px); bottom: calc(8px + var(--safe-bottom)); max-height: none;
   }
+  /* 閉じられないパネル（部屋がまだ無いとき）はタイマーを隠さない。部屋がなくても勉強は始められる */
+  .panel.pinned { bottom: auto; max-height: calc(100% - var(--hud-top) - var(--hud-bottom) - 12px); }
   .panel-close { width: 44px; height: 44px; margin: -6px -6px -6px 0; }
   .timer { padding: 8px 10px; }
   .clock { font-size: 1.3rem; }
@@ -300,6 +305,7 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 /* 横向きのスマホ（高さが足りない）でも、パネルは下の板にかぶせて縦を広く使う */
 @media (max-height: 500px) and (pointer: coarse) {
   .panel, .panel.left { top: calc(var(--hud-top) + 6px); bottom: calc(8px + var(--safe-bottom)); max-height: none; }
+  .panel.pinned { bottom: auto; max-height: calc(100% - var(--hud-top) - var(--hud-bottom) - 12px); }
 }
 
 /* タッチの端末：iOS は 16px 未満の入力欄にフォーカスすると画面を拡大してしまう */

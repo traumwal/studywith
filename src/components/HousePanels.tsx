@@ -34,7 +34,7 @@ export function Panel({
   }, [onClose]);
 
   return (
-    <section className={`panel glass ${side}`} role="dialog" aria-label={title}>
+    <section className={`panel glass ${side} ${onClose ? '' : 'pinned'}`} role="dialog" aria-label={title}>
       <header className="panel-header">
         <h2>{title}</h2>
         {onClose && (
