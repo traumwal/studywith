@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本格ドット版</title>
+<style>
+  :root { --bg: #1c1a26; --text: #ece8f4; --muted: #a8a2b8; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #f4f1ea; --text: #2a2533; --muted: #6a6478; } }
+  :root[data-theme="light"] { --bg: #f4f1ea; --text: #2a2533; --muted: #6a6478; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", sans-serif; line-height: 1.6; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 18px 0 8px; }
+  .lead { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .device { position: relative; overflow: hidden; border-radius: 14px; background: #000; aspect-ratio: 16 / 10; width: 100%; box-shadow: 0 8px 30px rgba(0,0,0,.35); container-type: inline-size; }
+  .device canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .hud { position: absolute; inset: 0; pointer-events: none; font-size: clamp(9px, 1.5cqw, 13px); color: #fff; }
+  .glass { background: rgba(20, 22, 40, .55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.14); }
+  .top { position: absolute; top: 2.2%; left: 2%; right: 2%; display: flex; justify-content: space-between; align-items: center; }
+  .pill { border-radius: 999px; padding: .35em .9em; display: flex; align-items: center; gap: .6em; font-weight: 700; white-space: nowrap; }
+  .pill small { font-weight: 400; opacity: .8; }
+  .pill .dot { width: .55em; height: .55em; border-radius: 50%; background: #7cc47f; }
+  .icons { display: flex; gap: .4em; }
+  .icon { border-radius: 999px; padding: .35em .8em; font-weight: 700; white-space: nowrap; }
+  .bottom { position: absolute; left: 2%; right: 2%; bottom: 2.5%; display: flex; flex-direction: column; align-items: center; gap: .5em; }
+  .stamps { display: flex; gap: .4em; }
+  .stamp { border-radius: 999px; padding: .25em .8em; white-space: nowrap; background: rgba(255,255,255,.9); color: #1f3a78; font-weight: 700; }
+  .timer { border-radius: 16px; padding: .5em .6em .5em 1em; display: flex; align-items: center; gap: .8em; width: min(100%, 46em); }
+  .timer .cat { border-radius: 8px; padding: .2em .7em; font-weight: 700; background: #2a9d8f; }
+  .timer .clock { font-family: ui-monospace, Menlo, monospace; font-size: 1.5em; font-weight: 800; }
+  .timer .spacer { flex: 1; }
+  .btn { border-radius: 10px; padding: .45em .9em; font-weight: 700; white-space: nowrap; border: 1px solid rgba(255,255,255,.2); }
+  .btn.ghost { background: rgba(255,255,255,.1); }
+  .btn.danger { background: rgba(226,103,91,.2); color: #ffb3aa; border-color: rgba(226,103,91,.6); }
+</style>
+</head>
+<body>
+<main>
+  <h1>本格ドット版：森の樹上ハウス</h1>
+  <p class="lead">描き方の土台から作り直しました。斜めの線はにじみのない「横 2・縦 1」の階段で描き、色は決めたパレットの色だけに絞っています。箱の手前の角には明るい線を入れ、アバターは 2 倍の細かさで輪郭線つきに描き直しました。</p>
+  <h2>昼：ゆきは 2 階のロフトで勉強、たろうはソファでごろごろ</h2>
+  <div class="device"><canvas data-phase="day"></canvas><div class="hud"><div class="top"><div class="pill glass"><span class="dot"></span>森の樹上ハウス<small>1人が勉強中</small></div><div class="icons"><span class="icon glass">📜 LOG</span><span class="icon glass">📊 記録</span><span class="icon glass">⚙︎ 設定</span></div></div><div class="bottom"><div class="stamps"><span class="stamp">おつかれ</span><span class="stamp">がんばれ</span><span class="stamp">休憩しよ</span><span class="stamp">おやすみ</span></div><div class="timer glass"><span class="cat">アプリ開発</span><span class="clock">01:20:14</span><span>勉強中</span><span class="spacer"></span><span class="btn ghost">☕ 休憩</span><span class="btn danger">■ ストップ</span></div></div></div></div>
+  <h2>夜：電球の飾り・ランタン・机のライト・パソコンの画面が灯る</h2>
+  <div class="device"><canvas data-phase="night"></canvas><div class="hud"><div class="top"><div class="pill glass"><span class="dot"></span>森の樹上ハウス<small>1人が勉強中</small></div><div class="icons"><span class="icon glass">📜 LOG</span><span class="icon glass">📊 記録</span><span class="icon glass">⚙︎ 設定</span></div></div><div class="bottom"><div class="stamps"><span class="stamp">おつかれ</span><span class="stamp">がんばれ</span><span class="stamp">休憩しよ</span><span class="stamp">おやすみ</span></div><div class="timer glass"><span class="cat">アプリ開発</span><span class="clock">01:20:14</span><span>勉強中</span><span class="spacer"></span><span class="btn ghost">☕ 休憩</span><span class="btn danger">■ ストップ</span></div></div></div></div>
+</main>
+<script>
+// ───── 斜めから見た箱 ─────
+// 世界の座標 (x, y, z)：x は右下、y は左下、z は上
+let g, OX = 0, OY = 0, T = 0, NIGHT = false, LIGHTS = [];
+let BUF = null, BW = 0, BH = 0;
+// 横 2・縦 1 の階段になるよう、世界の 1 を画面の 2 ドットにする
+const P = (x, y, z) => [OX + 2 * (x - y), OY + (x + y) - 2 * z];
+function toRgb(c) { if (c.startsWith('rgb')) return c.match(/[\d.]+/g).map(Number); const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function shade(c, a) { const f = (v) => Math.max(0, Math.min(255, Math.round(v + a * 255))); const [r, gg, b] = toRgb(c); return `rgb(${f(r)},${f(gg)},${f(b)})`; }
+function rng(seed) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// パレット：色ごとに 4 段の明るさ
+const BASES = ['#d29e69', '#b98858', '#8a5a36', '#5a3a24', '#c9503a', '#f0643a', '#e0a82a', '#f2d27a', '#4f8f48', '#7cc45a', '#2f6a34', '#3aa6a0', '#3a6ab0', '#9fd0f8', '#f4efe4', '#8a96a8', '#3a3a44', '#7d7066', '#d270a0', '#f2a0b4', '#f6d5b8', '#f1c7a1', '#b84a3a', '#2a1f1a', '#28365e', '#8a4fa0', '#5aa84a', '#e8b04a'];
+const PALETTE = []; BASES.forEach((b) => [0.08, 0, -0.1, -0.2].forEach((a) => PALETTE.push(toRgb(shade(b, a)))));
+PALETTE.push([255, 255, 255], [22, 18, 20]);
+const snapCache = new Map();
+function snap(r, gg, b) {
+  const key = (r << 16) | (gg << 8) | b; let v = snapCache.get(key);
+  if (v === undefined) { let bd = 1e9; for (const p of PALETTE) { const d = (p[0] - r) ** 2 * 2 + (p[1] - gg) ** 2 * 4 + (p[2] - b) ** 2 * 3; if (d < bd) { bd = d; v = p; } } v = (255 << 24) | (v[2] << 16) | (v[1] << 8) | v[0]; snapCache.set(key, v); }
+  return v;
+}
+function colorOf(c) { const v = toRgb(c); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; }
+function plot(x, y, col) {
+  if (x < 0 || y < 0 || x >= BW || y >= BH) return;
+  const i = y * BW + x;
+  if (col.a >= 1) { BUF[i] = col.packed ??= snap(col.r, col.g, col.b); return; }
+  const p = BUF[i], r = p & 255, gg = (p >> 8) & 255, b = (p >> 16) & 255;
+  BUF[i] = snap(Math.round(r + (col.r - r) * col.a), Math.round(gg + (col.g - gg) * col.a), Math.round(b + (col.b - b) * col.a));
+}
+/** にじみのない塗りつぶし（各ドットの中心が中にあるかで決める） */
+function poly(pts, c) {
+  const col = colorOf(c);
+  let y0 = Infinity, y1 = -Infinity; pts.forEach(([, y]) => { y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(BH - 1, Math.ceil(y1)); y++) {
+    const cy = y + 0.5, xs = [];
+    for (let i = 0; i < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length]; if ((ay <= cy && by > cy) || (by <= cy && ay > cy)) xs.push(ax + ((cy - ay) / (by - ay)) * (bx - ax)); }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.ceil(xs[k] - 0.5); x <= Math.floor(xs[k + 1] - 0.5); x++) plot(x, y, col);
+  }
+}
+function line(x0, y0, x1, y1, c) {
+  const col = colorOf(c); x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let err = dx + dy;
+  for (;;) { plot(x0, y0, col); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+}
+function box(x, y, z, w, d, h, c, opt = {}) {
+  const top = opt.top ?? c, left = opt.left ?? shade(c, -0.1), right = opt.right ?? shade(c, -0.2), zt = z + h;
+  if (!opt.noLeft) poly([P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, zt), P(x, y + d, zt)], left);
+  if (!opt.noRight) poly([P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, zt), P(x + w, y, zt)], right);
+  if (!opt.noTop) poly([P(x, y, zt), P(x + w, y, zt), P(x + w, y + d, zt), P(x, y + d, zt)], top);
+  // 手前の角に明るい線（ドット絵らしい立体感）
+  if (!opt.noTop && w >= 3 && d >= 3 && h >= 1) { const hi = shade(top.startsWith('rgba') ? c : top, 0.12), [ax, ay] = P(x, y + d, zt), [bx, by] = P(x + w, y + d, zt), [cx2, cy2] = P(x + w, y, zt); line(ax, ay, bx, by - 0.01, hi); line(bx, by, cx2, cy2, hi); }
+}
+const flatXY = (x, y, z, w, d, c) => poly([P(x, y, z), P(x + w, y, z), P(x + w, y + d, z), P(x, y + d, z)], c);
+const flatXZ = (x, y, z, w, h, c) => poly([P(x, y, z), P(x + w, y, z), P(x + w, y, z + h), P(x, y, z + h)], c);
+const flatYZ = (x, y, z, d, h, c) => poly([P(x, y, z), P(x, y + d, z), P(x, y + d, z + h), P(x, y, z + h)], c);
+function rect(x, y, w, h, c) { const col = colorOf(c); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) plot(Math.round(x) + i, Math.round(y) + j, col); }
+const dot = (x, y, z, c, s = 1) => { const [sx, sy] = P(x, y, z); rect(sx, sy, s, s, c); };
+/** 床に落ちる影 */
+const shadow = (x, y, z, w, d) => flatXY(x + 1, y + 1, z + 0.05, w + 1.5, d + 1.5, 'rgba(60,30,10,0.22)');
+/** 夜に光らせる位置（低い解像度の座標で覚えておく） */
+const light = (x, y, z, r, rgb, a) => LIGHTS.push([...P(x, y, z), r, rgb, a]);
+/** 2 点の間に垂れ下がる電球の飾り */
+function garland(a, b, n, sag, seed) {
+  let prev = null;
+  for (let i = 0; i <= n * 4; i++) {
+    const t = i / (n * 4), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t - Math.sin(t * Math.PI) * sag;
+    dot(x, y, z, '#4a3424');
+    if (i % 4 === 2) { const on = (Math.floor(T / 600) + i + seed) % 5 !== 0; dot(x, y, z - 1, on ? (i % 8 === 2 ? '#ffd86a' : '#ff9a5a') : '#8a6a3a'); if (NIGHT && on) light(x, y, z - 1, 7, '255,200,110', 0.35); }
+  }
+}
+/** 植木鉢（大きさ・葉の形を変えられる） */
+function plant(x, y, z, s, seed, pot = '#c2703e', kind = 'bush') {
+  shadow(x - s * 0.6, y - s * 0.6, z, s * 1.2, s * 1.2);
+  box(x - s * 0.5, y - s * 0.5, z, s, s, s * 0.9, pot, { top: shade(pot, -0.25) });
+  const r = rng(seed), greens = ['#2f6a34', '#3e8a3e', '#5aa84a', '#7cc45a'];
+  const n = Math.round(s * 5);
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, rad = r() * s * (kind === 'tall' ? 0.5 : 0.9), h = z + s * 0.9 + r() * s * (kind === 'tall' ? 2.4 : 1.2);
+    box(x + Math.cos(a) * rad - 1, y + Math.sin(a) * rad - 1, h, 2.2, 2.2, 1.6, greens[Math.floor(r() * 4)], { top: greens[3] });
+  }
+}
+/** つる（上から垂れ下がる） */
+function vine(x, y, z, len, seed) {
+  for (let k = 0; k < len; k++) { const sw = Math.sin(k * 0.4 + seed + T / 1600) * 1.2; dot(x + sw, y, z - k, k % 3 ? '#3e8a3e' : '#5aa84a'); if (k % 5 === 3) dot(x + sw + 1, y, z - k, '#7cc45a'); }
+}
+
+// ───── 色 ─────
+const W = { wall: '#b98858', wallLine: '#a5764c', beam: '#6a4428', beamHi: '#8a5a36', floor: '#c8935e', floor2: '#bd8955', floor3: '#d29e69', deck: '#b17a48', rail: '#7a5434', stone: '#7d7066', stone2: '#6a5e56' };
+const YUKI = { hair: '#b84a3a', outfit: '#3b82d6', skin: '#f6d5b8', long: true };
+const TARO = { hair: '#2a1f1a', outfit: '#56a85a', skin: '#f1c7a1', long: false };
+
+// ───── アバター（斜め向き） ─────
+const OUTLINE = '#2a1e1e', SS = 1.5;
+/** スプライト：部品ごとに輪郭線を付けてから塗る（1.5 倍） */
+function sprite(sx, sy, parts) {
+  const X = Math.round(sx), Y = Math.round(sy), q = (v) => Math.round(v * SS);
+  parts.forEach(([x, y, w, h]) => rect(X + q(x) - 1, Y + q(y) - 1, q(w) + 2, q(h) + 2, OUTLINE));
+  parts.forEach(([x, y, w, h, c]) => rect(X + q(x), Y + q(y), q(w), q(h), c));
+}
+function detail(sx, sy, x, y, w, h, c) { const q = (v) => Math.round(v * SS); rect(Math.round(sx) + q(x), Math.round(sy) + q(y), Math.max(1, q(w)), Math.max(1, q(h)), c); }
+function sitBack(sx, sy, a) {
+  const bob = Math.floor(T / 1200) % 2, o = a.outfit, hr = a.hair;
+  const parts = [[-10, -24, 20, 20, o], [9, -20, 4, 9, o], [-9, -42 + bob, 18, 18, hr]];
+  if (a.long) parts.push([-9, -27 + bob, 18, 9, hr]);
+  sprite(sx, sy, parts);
+  detail(sx, sy, 5, -24, 5, 20, shade(o, -0.12)); detail(sx, sy, -10, -24, 20, 2, shade(o, 0.1));
+  detail(sx, sy, -5, -40 + bob, 4, 2, shade(hr, 0.18)); detail(sx, sy, 8, -34 + bob, 2, 5, a.skin);
+}
+function sitFront(sx, sy, a) {
+  const o = a.outfit, hr = a.hair, sk = a.skin;
+  const parts = [[-10, -24, 20, 20, o], [-20, -8, 14, 6, '#28365e'], [-24, -6, 5, 5, '#ffffff'], [-9, -42, 18, 18, sk], [-10, -45, 20, 7, hr], [4, -40, 6, 12, hr], [-11, -42, 4, 7, hr]];
+  if (!a.long) parts.push([-8, -49, 4, 5, hr], [-1, -51, 4, 7, hr], [5, -48, 4, 4, hr]);
+  sprite(sx, sy, parts);
+  detail(sx, sy, 5, -24, 5, 20, shade(o, -0.12)); detail(sx, sy, -10, -24, 20, 2, shade(o, 0.1));
+  detail(sx, sy, -7, -31, 3, 2, '#3a2a2a'); detail(sx, sy, -1, -31, 3, 2, '#3a2a2a'); detail(sx, sy, -8, -28, 2, 2, '#f19a9a');
+  detail(sx, sy, -8, -19, 8, 9, OUTLINE); detail(sx, sy, -7, -18, 6, 7, Math.floor(T / 700) % 2 ? '#9fd8ff' : '#c8f0ff');
+  detail(sx, sy, -12, -14, 4, 4, sk); detail(sx, sy, 0, -14, 4, 4, sk);
+}
+
+// ───── 背景（空・下の景色・雲）は 1 度だけ描く ─────
+const bgCache = {};
+function backdrop(Wd, H, phase) {
+  const key = `${phase}-${Wd}x${H}`; if (bgCache[key]) return bgCache[key];
+  const c = document.createElement('canvas'); c.width = Wd; c.height = H; const b = c.getContext('2d');
+  const img = b.createImageData(Wd, H), d = img.data, night = phase === 'night';
+  const mix = (a, bb, k) => a.map((v, i) => v + (bb[i] - v) * k);
+  const sky0 = night ? [8, 14, 46] : [110, 186, 238], sky1 = night ? [34, 44, 90] : [220, 240, 248];
+  const B4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dith = (x, y, v) => v * 16 > B4[y & 3][x & 3] + 0.5;
+  for (let y = 0; y < H; y++) for (let x = 0; x < Wd; x++) {
+    const k = y / H, q = Math.floor(k * 6); let col = mix(sky0, sky1, Math.min(1, (q + (dith(x, y, k * 6 - q) ? 1 : 0)) / 6));
+    const h1 = H * 0.55 + Math.sin(x * 0.018) * 10 + Math.sin(x * 0.05 + 1) * 4, h2 = H * 0.66 + Math.sin(x * 0.03 + 2) * 7, h3 = H * 0.76 + Math.sin(x * 0.045 + 4) * 5;
+    if (y > h1) col = dith(x, y, 0.5) ? [150, 186, 196] : [138, 176, 190];
+    if (y > h2) col = dith(x, y, (y - h2) / 30) ? [98, 150, 98] : [122, 172, 112];
+    if (y > h3) col = (x * 7 + y * 13) % 11 === 0 ? [36, 80, 50] : dith(x, y, 0.5) ? [58, 108, 64] : [70, 124, 74];
+    const rx = Wd * 0.22 + Math.sin(y * 0.05) * 22 + (y - H * 0.7) * 0.7, rw = 1 + (y - H * 0.7) * 0.07;
+    if (y > H * 0.7 && Math.abs(x - rx) < rw) col = [140, 196, 230];
+    if (night) { col = mix(col, [14, 22, 60], y < h1 ? 0.15 : 0.72); if (y < h1 && (x * 73 + y * 151) % 197 === 0) col = [255, 255, 255]; }
+    const i = (y * Wd + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+  }
+  b.putImageData(img, 0, 0);
+  const cloud = (cx, cy, s) => { const cols = night ? ['#4a5684', '#5a6694', '#3a4674'] : ['#ffffff', '#eef4fa', '#cfdcec']; [[0, 0, 12], [12, -5, 10], [-12, -2, 9], [22, 2, 8], [-22, 3, 7], [4, -10, 8]].forEach(([dx, dy, r], i) => { b.fillStyle = cols[i === 5 ? 0 : i % 2]; b.beginPath(); b.arc(cx + dx * s, cy + dy * s, r * s, 0, Math.PI * 2); b.fill(); }); b.fillStyle = cols[2]; b.fillRect(cx - 30 * s, cy + 6 * s, 60 * s, 3 * s); };
+  cloud(Wd * 0.1, H * 0.3, 2.4); cloud(Wd * 0.9, H * 0.42, 2.0); cloud(Wd * 0.15, H * 0.95, 3.8); cloud(Wd * 0.85, H * 0.97, 4.4); cloud(Wd * 0.55, H * 1.02, 3.4);
+  if (night) { b.fillStyle = '#f6f2d8'; b.beginPath(); b.arc(Wd * 0.82, H * 0.13, 6, 0, Math.PI * 2); b.fill(); }
+  return (bgCache[key] = c);
+}
+
+// ───── 家 ─────
+let canopy = null;
+function drawHouse() {
+  // 浮島（石）と根・つる
+  const r = rng(5);
+  for (let i = 0; i < 7; i++) {
+    const k = i * 7;
+    box(6 + k, 6 + k, -12 - k * 1.05, 128 - k * 2, 114 - k * 2, 12, i % 2 ? W.stone : W.stone2, { top: '#6aa84f' });
+    for (let j = 0; j < 10; j++) { const x = 6 + k + r() * (128 - k * 2 - 6), zz = -11 - k * 1.05 + r() * 8; flatXZ(x, 120 - k, zz, 4 + r() * 4, 2, shade(W.stone, 0.06)); }
+  }
+  [[30, 118, -10, 40], [70, 112, -30, 34], [118, 70, -14, 46], [100, 116, -20, 30], [50, 100, -50, 26]].forEach(([x, y, z, len], i) => vine(x, y, z, len, i));
+  // 大きな木の幹（家の奥の角から生えている）
+  box(-22, -22, -60, 18, 18, 160, '#6a4a32', { top: '#5a3e2a' });
+  for (let z = -50; z < 100; z += 9) flatXZ(-20 + (z % 3) * 4, -4, z, 3, 5, '#55392a');
+  box(-6, -14, 86, 44, 6, 6, '#6a4a32'); box(-14, -6, 92, 6, 40, 6, '#6a4a32');
+  // 床・バルコニー
+  box(0, 0, -6, 140, 104, 6, W.floor, { top: W.floor });
+  for (let x = 0; x < 140; x += 7) flatXY(x, 0, 0.02, 7, 104, [W.floor, W.floor2, W.floor3][(x / 7) % 3]);
+  for (let x = 0; x < 140; x += 7) flatXY(x, 0, 0.03, 0.5, 104, shade(W.floor, -0.12));
+  box(10, 104, -6, 112, 22, 6, W.deck);
+  for (let y = 104; y < 126; y += 5) flatXY(10, y, 0.02, 112, 0.6, shade(W.deck, -0.12));
+  // 奥の壁（板張り）と柱
+  box(0, -4, 0, 140, 4, 54, W.wall, { noRight: true });
+  box(-4, -4, 0, 4, 108, 54, W.wall, { noLeft: true });
+  for (let z = 4; z < 54; z += 5) { flatXZ(0, 0, z, 140, 0.5, W.wallLine); flatYZ(0, 0, z, 104, 0.5, W.wallLine); }
+  flatXY(0, 0, 0.05, 140, 6, 'rgba(60,30,10,0.18)'); flatXY(0, 0, 0.05, 6, 104, 'rgba(60,30,10,0.18)');
+  box(-4, -4, 54, 144, 4, 3, W.beam, { noRight: true }); box(-4, -4, 54, 4, 108, 3, W.beam, { noLeft: true });
+  // 窓とカーテン
+  const sky = NIGHT ? '#22305a' : '#9fd0f8';
+  flatXZ(70, 0, 20, 24, 22, W.beam); flatXZ(71, 0, 21, 22, 20, sky); flatXZ(81.5, 0, 21, 1, 20, W.beam); flatXZ(71, 0, 31, 22, 1, W.beam);
+  flatXZ(66, 0.2, 18, 5, 26, '#c9503a'); flatXZ(93, 0.2, 18, 5, 26, '#c9503a');
+  flatYZ(0, 56, 14, 30, 24, W.beam); flatYZ(0, 57, 15, 28, 22, sky); flatYZ(0, 70.5, 15, 1, 22, W.beam);
+  flatYZ(0.2, 52, 12, 5, 28, '#3a7ab0'); flatYZ(0.2, 85, 12, 5, 28, '#3a7ab0');
+  if (NIGHT) { light(82, 0, 31, 14, '120,140,220', 0.15); }
+  // 壁の絵とコルクボード
+  flatYZ(0, 92, 24, 9, 7, '#6a4428'); flatYZ(0.1, 93, 25, 7, 5, '#7cc4e8'); flatYZ(0.2, 94, 25, 5, 2, '#5aa84a');
+  // ── キッチン（奥の壁ぞい・ロフト B の下） ──
+  shadow(100, 0, 0, 38, 12);
+  box(100, 0, 0, 38, 12, 14, '#e8dcc4', { top: '#c9a978' });
+  for (let x = 106; x < 138; x += 8) flatXZ(x, 12, 1, 0.5, 12, shade('#e8dcc4', -0.15));
+  box(124, 2, 14, 10, 7, 1, '#3a3a44'); box(126, 3, 15, 6, 5, 5, '#5a5a66', { top: '#3a3a44' });
+  for (let i = 0; i < 3; i++) { const s = (T / 400 + i * 1.3) % 4; dot(128 + Math.sin(T / 300 + i) * 1, 5, 21 + s * 2.5, 'rgba(255,255,255,0.6)'); }
+  if (NIGHT) light(129, 5, 16, 12, '255,140,60', 0.25);
+  box(104, 2, 14, 10, 6, 2, '#ffffff'); dot(106, 4, 16.5, '#f0643a', 2); dot(109, 4, 16.5, '#e0a82a', 2); dot(111, 5, 16.5, '#4f8f48', 2);
+  flatXZ(104, 0, 26, 30, 1, W.beam); [0, 5, 10, 15, 20, 25].forEach((o, i) => box(105 + o, 0, 27, 3.5, 2, 4 + (i % 3), ['#f0643a', '#ffffff', '#2f6fd6', '#e0a82a', '#5aa84a', '#c9a978'][i]));
+  [108, 116, 124].forEach((x, i) => { dot(x, 0.5, 38, '#3a3a44'); flatXZ(x - 2, 0.5, 33 - i, 4, 4, '#5a5a66'); });         // 吊るした鍋
+  box(136, 14, 0, 4, 12, 30, '#eef0f2');                                                                                     // 冷蔵庫
+  // ── ロフト B（寝室：ベッドとハンモック） ──
+  box(96, 0, 46, 44, 34, 4, W.floor, { top: W.floor3 }); box(96, 33, 30, 2, 2, 16, W.beam); box(138, 33, 30, 2, 2, 16, W.beam);
+  flatXY(104, 6, 50.05, 30, 22, '#3a8a8a'); flatXY(106, 8, 50.1, 26, 18, '#5ab0a8');
+  shadow(110, 2, 50, 28, 18);
+  box(110, 2, 50, 28, 18, 5, '#f4efe4', { top: '#ffffff' });
+  for (let x = 112; x < 138; x += 6) flatXY(x, 8, 55.05, 3, 12, '#e8834a'); flatXY(110, 8, 55.1, 28, 1, '#c9503a');
+  box(112, 3, 55, 8, 5, 3, '#fff6dc'); box(122, 3, 55, 8, 5, 3, '#f2a0b4');
+  box(98, 4, 50, 5, 5, 8, '#8a5a36'); box(99, 5, 58, 3, 3, 4, '#ffe7a0'); if (NIGHT) light(100.5, 6.5, 60, 16, '255,210,130', 0.4);
+  garland([96, 0, 72], [140, 0, 72], 10, 4, 1);
+  box(96, 32, 50, 44, 1, 8, W.rail); for (let x = 96; x <= 140; x += 5) box(x, 32, 50, 1, 1, 8, W.rail);
+  vine(108, 33, 49, 14, 3); vine(130, 33, 49, 10, 4);
+  // ── 階段 ──
+  for (let i = 0; i < 10; i++) { box(60 + i * 4, 4, 0, 4, 14, 40 - i * 4, W.floor2, { top: W.floor3 }); }
+  box(60, 18, 40, 40, 1, 1, W.rail);
+  for (let i = 0; i <= 10; i += 2) box(60 + i * 4, 18, 40 - i * 4, 1, 1, 9, W.rail);
+  // ── ロフト A（勉強部屋） ──
+  box(0, 0, 0, 60, 44, 40, W.wall, { top: W.floor });
+  for (let x = 0; x < 60; x += 7) flatXY(x, 0, 40.02, 7, 44, [W.floor, W.floor2, W.floor3][(x / 7) % 3]);
+  for (let z = 4; z < 40; z += 5) { flatXZ(0, 44, z, 60, 0.5, W.wallLine); flatYZ(60, 0, z, 44, 0.5, W.wallLine); }
+  box(58, 0, 0, 2, 2, 40, W.beam); box(58, 42, 0, 2, 2, 40, W.beam); box(0, 42, 0, 2, 2, 40, W.beam);
+  // ロフトの下の本棚
+  box(4, 44, 0, 34, 2, 30, W.beam);
+  for (let k = 0; k < 3; k++) { const rr = rng(10 + k); let x = 6; while (x < 36) { const w = 1.5 + rr() * 1.5; flatXZ(x, 46.2, 3 + k * 9, w, 6 + rr() * 2, ['#c0392b', '#2d6a8f', '#e1b04a', '#3e8e5a', '#8a4fa0', '#d9734a'][Math.floor(rr() * 6)]); x += w + 0.4; } flatXZ(4, 46.2, 2 + k * 9, 34, 0.8, W.beamHi); }
+  plant(46, 50, 0, 6, 11, '#c2703e', 'tall');
+  // コルクボード
+  flatXZ(10, 0, 58, 22, 12, '#b48a58'); [[12, 60, '#ffd86a'], [17, 64, '#f2a0b4'], [23, 61, '#9fd8ff'], [27, 65, '#ffffff'], [14, 66, '#a8e08a']].forEach(([x, z, c]) => flatXZ(x, 0.1, z, 4, 3, c));
+  // 机 2 つ
+  const desk = (x, top, legs, screen) => {
+    shadow(x, 4, 40, 20, 11);
+    box(x, 4, 40, 1.5, 1.5, 11, legs); box(x + 18.5, 4, 40, 1.5, 1.5, 11, legs); box(x, 13.5, 40, 1.5, 1.5, 11, legs); box(x + 18.5, 13.5, 40, 1.5, 1.5, 11, legs);
+    box(x, 4, 51, 20, 11, 1.5, top);
+    box(x + 6, 5, 52.5, 8, 6, 0.6, '#c8ccd4'); flatXZ(x + 6, 5, 53, 8, 6, '#3a3a44'); flatXZ(x + 6.6, 5.1, 53.6, 6.8, 4.8, screen);
+    box(x + 15, 6, 52.5, 3, 4, 1.4, '#f4efe4'); box(x + 15, 6, 53.9, 3, 4, 1, '#c0392b');
+    box(x + 1.5, 5, 52.5, 3, 3, 3, '#d8d3c8'); for (let i = 0; i < 6; i++) box(x + 1.5 + (i % 3), 5 + Math.floor(i / 3) * 1.5, 55.5 + (i % 2) * 2, 1.4, 1.4, 1.4, i % 2 ? '#5aa84a' : '#3e8a3e');
+  };
+  desk(6, '#e2cca2', '#8a5a36', NIGHT ? '#bfe8ff' : '#7fc4f0'); desk(32, '#a8744a', '#6a4428', '#2a3a5a');
+  if (NIGHT) { light(16, 5, 56, 16, '160,210,255', 0.35); }
+  // ゆき（後ろ姿）と椅子
+  box(11, 20, 40, 9, 8, 7, '#c9503a');
+  const yuki = P(15.5, 23, 47); sitBack(yuki[0], yuki[1], YUKI);
+  box(11, 27, 40, 9, 2, 4, '#c9503a');                                      // 背もたれは低く（上半身が見えるように）
+  box(22, 6, 52.5, 2, 2, 8, '#2f5a3e'); box(18, 6, 60, 6, 4, 2, '#f0643a');
+  if (NIGHT) light(19, 10, 56, 30, '255,205,125', 0.42);
+  box(36, 20, 40, 9, 8, 7, '#3e6a4a'); box(36, 27, 40, 9, 2, 4, '#3e6a4a');
+  box(48, 24, 40, 6, 5, 7, '#3a7ab0', { top: '#4a8ac0' });                                                                    // リュック
+  box(0, 43, 44, 60, 1, 1, W.rail); for (let x = 0; x <= 60; x += 5) box(x, 43, 40, 1, 1, 9, W.rail);
+  garland([0, 0, 74], [0, 44, 74], 8, 3, 2); garland([0, 44, 50], [60, 44, 50], 10, 3, 3);
+  vine(14, 44, 39, 18, 5); vine(40, 44, 39, 12, 6);
+  // ── リビング ──
+  flatXY(8, 54, 0.1, 54, 44, '#c9503a'); flatXY(10, 56, 0.15, 50, 40, '#e8b04a');
+  for (let i = 0; i < 5; i++) flatXY(12, 60 + i * 7, 0.2, 46, 2, ['#2a9d8f', '#c9503a', '#f2e8d0', '#2a9d8f', '#c9503a'][i]);
+  shadow(4, 48, 0, 54, 20);
+  box(8, 48, 0, 46, 8, 16, '#3a6ab0'); box(8, 56, 0, 46, 12, 8, '#4a7ac0');
+  flatXY(30, 56, 8.05, 22, 12, '#e8b04a'); flatXY(30, 64, 8.1, 22, 1, '#c9503a');                                         // ブランケット
+  const taro = P(22, 62, 8); sitFront(taro[0], taro[1], TARO);
+  box(4, 48, 0, 4, 20, 12, '#3a6ab0'); box(54, 48, 0, 4, 20, 12, '#3a6ab0');
+  box(46, 52, 8, 6, 4, 6, '#f0643a'); box(39, 52, 8, 6, 4, 5, '#f2e8d0');   // クッションはたろうから離す
+  shadow(22, 76, 0, 20, 12);
+  box(22, 76, 0, 20, 12, 7, '#8a5a36', { top: '#a8744a' }); box(25, 79, 7, 3, 3, 3, '#ffffff'); box(31, 80, 7, 6, 4, 1.5, '#2d6a8f'); box(31, 80, 8.5, 6, 4, 1, '#e1b04a');
+  // ビーズクッション
+  const bean = (x, y, c) => { flatXY(x - 7, y - 4, 0.1, 15, 10, 'rgba(60,30,10,0.2)'); for (let k = 0; k < 6; k++) box(x - 6 + k * 0.6, y - 4 + k * 0.6, k * 1.4, 12 - k * 1.2, 9 - k * 1.2, 1.5, shade(c, k * 0.025), { left: shade(c, -0.08), right: shade(c, -0.18) }); };
+  bean(72, 86, '#e8834a'); bean(60, 98, '#3aa6a0'); bean(84, 74, '#d270a0');
+  plant(6, 98, 0, 7, 21, '#8a5a36', 'tall');
+  // 床置きのランプ
+  box(62, 52, 0, 4, 4, 1, '#3a3a44'); box(63.5, 53.5, 1, 1, 1, 28, '#3a3a44'); box(60, 50, 29, 8, 8, 5, '#f2e0b0', { top: '#fff0c8' });
+  if (NIGHT) light(64, 54, 30, 26, '255,210,140', 0.35);
+  // ── ダイニング ──
+  shadow(98, 40, 0, 30, 26);
+  [[100, 40], [124, 40], [100, 66], [124, 66]].forEach(([x, y]) => { box(x, y, 0, 6, 6, 8, '#a8744a', { top: '#c08a58' }); box(x, y, 8, 6, 1.5, 8, '#8a5a36'); });
+  [[104, 46], [122, 46], [104, 58], [122, 58]].forEach(([x, y]) => box(x, y, 0, 2, 2, 12, '#6a4428'));
+  box(102, 44, 12, 24, 18, 2, '#a8744a', { top: '#c08a58' });
+  [[106, 47], [118, 47], [106, 56], [118, 56]].forEach(([x, y], i) => { box(x, y, 14, 5, 5, 0.6, '#ffffff'); dot(x + 2, y + 2, 15, ['#f0643a', '#5aa84a', '#e0a82a', '#c9503a'][i], 2); });
+  box(111, 51, 14, 6, 6, 2, '#e8dcc4'); dot(113, 53, 16.5, '#f0643a', 2); dot(115, 54, 16.5, '#5aa84a', 2);
+  box(113, 52, 34, 0.6, 0.6, 20, '#3a3a44'); box(110, 49, 30, 7, 7, 4, '#f0643a'); if (NIGHT) light(113.5, 52.5, 29, 34, '255,200,120', 0.4);
+  box(98, 70, 0, 30, 6, 6, '#8a5a36', { top: '#a8744a' });                                                                 // ベンチ
+  plant(134, 92, 0, 6, 31, '#3a7ab0'); plant(92, 30, 0, 5, 32, '#c2703e', 'tall');
+  // ── バルコニー ──
+  // 望遠鏡
+  const [tx, ty] = [24, 112];
+  [[-3, -2], [3, -2], [0, 3]].forEach(([dx, dy]) => { const a = P(tx, ty, 14), b2 = P(tx + dx, ty + dy, 0); line(a[0], a[1], b2[0], b2[1], '#3a3a44'); });
+  box(tx - 1, ty - 1, 14, 12, 3, 3, '#e8ecf2', { top: '#ffffff' }); box(tx + 10, ty - 1.5, 14.5, 2, 4, 4, '#3a3a44');
+  box(40, 108, 0, 18, 6, 6, '#8a5a36', { top: '#a8744a' }); box(40, 108, 6, 18, 1.5, 6, '#6a4428');                       // ベンチ
+  plant(66, 112, 0, 5, 41, '#c2703e'); plant(110, 110, 0, 6, 42, '#d8d3c8', 'tall'); plant(90, 114, 0, 4, 43, '#c2703e');
+  // ランタンの柱
+  box(118, 120, 0, 1.5, 1.5, 26, W.beam); box(116, 118, 26, 6, 1, 1, W.beam); box(116, 118, 18, 4, 4, 6, '#e0a82a', { top: '#3a3a44' });
+  if (NIGHT) light(118, 120, 21, 22, '255,190,100', 0.45);
+  // 手すり
+  box(10, 125, 0, 112, 1.5, 10, W.rail, { top: shade(W.rail, 0.15) }); for (let x = 10; x <= 122; x += 6) box(x, 125, 0, 1.5, 1.5, 10, W.rail);
+  box(121, 104, 0, 1.5, 22, 10, W.rail, { top: shade(W.rail, 0.15) });
+  vine(30, 126, 9, 16, 7); vine(70, 126, 9, 22, 8); vine(100, 126, 9, 12, 9);
+  [[48, 126, 9], [86, 126, 9]].forEach(([x, y, z], i) => { box(x - 2, y, z - 6, 4, 2, 3, '#c2703e'); for (let k = 0; k < 8; k++) dot(x - 3 + k, y + 1, z - 3 - (k % 3), k % 2 ? '#f2a0b4' : '#5aa84a', 1); });
+  garland([10, 125, 10], [121, 125, 10], 14, 2, 4);
+  // ── 木の葉（屋根の代わりに上をおおう） ──
+  if (!canopy) { const rr = rng(77); canopy = Array.from({ length: 520 }, () => { const a = rr() * Math.PI * 2, rad = Math.sqrt(rr()); return [Math.cos(a) * rad * 62 - 8, Math.sin(a) * rad * 40 - 12, 98 + rr() * 22 * (1 - rad * 0.6)]; }).sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]) || a[2] - b[2]); }
+  const greens = NIGHT ? ['#1e3a2a', '#26482e', '#2e5634'] : ['#2f6a34', '#3e8a3e', '#5aa84a', '#7cc45a'];
+  canopy.forEach(([x, y, z], i) => { const c = greens[i % greens.length], sw = Math.round(Math.sin(T / 1300 + i) * 0.4); box(x + sw, y, z, 4, 4, 3, c, { top: shade(c, 0.08) }); if (i % 23 === 0) dot(x + 2, y + 2, z + 3.2, '#f2a0b4', 2); });
+  vine(-4, 24, 96, 30, 10); vine(-4, 60, 90, 22, 11); vine(46, -4, 98, 28, 12);
+}
+
+// ───── 吹き出し（拡大後に、くっきり描く） ─────
+const FONT = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+function bubble(ctx, x, y, s, dotc, k) {
+  ctx.font = `bold ${5.5 * k}px ${FONT}`; const w = ctx.measureText(s).width + 12 * k, h = 10 * k, bx = Math.round(x - w / 2), by = Math.round(y - h - 3 * k);
+  ctx.fillStyle = 'rgba(20,40,100,0.2)'; ctx.fillRect(bx + k, by + k, w, h);
+  ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w, h); ctx.fillRect(x - k, by + h, 2 * k, 2 * k);
+  ctx.fillStyle = dotc; ctx.fillRect(bx + 3 * k, by + h / 2 - 1.5 * k, 3 * k, 3 * k);
+  ctx.fillStyle = '#1f3a78'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(s, bx + 8 * k, by + h / 2 + 0.5 * k);
+}
+function nameTag(ctx, x, y, s, me, k) {
+  ctx.font = `bold ${4.5 * k}px ${FONT}`; const w = ctx.measureText(s).width + 6 * k, h = 7 * k, bx = Math.round(x - w / 2);
+  ctx.fillStyle = me ? '#f0643a' : '#e2cca2'; ctx.fillRect(bx, y, w, h);
+  ctx.fillStyle = me ? '#fff' : '#4a3420'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(s, x, y + h / 2 + 0.3 * k);
+}
+function glowAt(ctx, x, y, r, rgb, a) { const gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+
+// ───── 表示 ─────
+const views = [...document.querySelectorAll('canvas')].map((c) => ({ c, phase: c.dataset.phase }));
+const t0 = performance.now();
+function render() {
+  T = performance.now() - t0 + 3000;
+  for (const v of views) {
+    const dpr = window.devicePixelRatio || 1, Wd = Math.round(v.c.clientWidth * dpr), H = Math.round(v.c.clientHeight * dpr);
+    if (v.c.width !== Wd) { v.c.width = Wd; v.c.height = H; }
+    const k = Math.max(1, Math.floor(Math.min(Wd / 600, H / 560)));
+    const lw = Math.ceil(Wd / k), lh = Math.ceil(H / k);
+    v.low ??= document.createElement('canvas'); if (v.low.width !== lw) { v.low.width = lw; v.low.height = lh; }
+    const lg = v.low.getContext('2d'); NIGHT = v.phase === 'night'; LIGHTS = [];
+    // 背景を敷いてから、家をドット単位で描く
+    const bg = backdrop(lw, lh, v.phase); lg.drawImage(bg, 0, 0);
+    const img = lg.getImageData(0, 0, lw, lh); BUF = new Uint32Array(img.data.buffer); BW = lw; BH = lh;
+    OX = Math.round(lw / 2 + 4); OY = Math.round(lh * 0.5 - 8);
+    drawHouse();
+    lg.putImageData(img, 0, 0);
+    if (NIGHT) { lg.fillStyle = 'rgba(4,8,34,0.38)'; lg.fillRect(0, 0, lw, lh); }
+    const ctx = v.c.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.drawImage(v.low, 0, 0, lw * k, lh * k);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; LIGHTS.forEach(([x, y, r, c, a]) => glowAt(ctx, x * k, y * k, r * 2 * k, c, a)); ctx.restore();
+    const kk = k * 2.3;
+    [{ at: P(16, 18, 82), text: 'アプリ開発 1時間20分', dot: '#2a9d8f', name: 'ゆき', me: true, nameAt: P(26, 28, 40) },
+     { at: P(18, 66, 48), text: 'ごろごろ中', dot: '#9a7ad6', name: 'たろう', me: false, nameAt: P(30, 70, 0) }]
+      .forEach((l) => { bubble(ctx, l.at[0] * k, l.at[1] * k, l.text, l.dot, kk); nameTag(ctx, l.nameAt[0] * k, l.nameAt[1] * k, l.name, l.me, kk); });
+  }
+}
+render(); setInterval(render, 1000 / 8);
+</script>
+</body>
+</html>

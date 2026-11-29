@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アバターの見本</title>
+<style>
+  :root { --bg: #1c1a26; --card: #282536; --text: #ece8f4; --muted: #a8a2b8; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #f4f1ea; --card: #ffffff; --text: #2a2533; --muted: #6a6478; } }
+  :root[data-theme="light"] { --bg: #f4f1ea; --card: #ffffff; --text: #2a2533; --muted: #6a6478; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", sans-serif; line-height: 1.6; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } .lead { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border-radius: 14px; padding: 10px; }
+  .card canvas { width: 100%; aspect-ratio: 1.2; display: block; border-radius: 10px; background: linear-gradient(#e8f1fa, #d9c3a0); }
+  .card p { margin: 6px 4px 0; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>作り込んだアバター（SVG のパスで描画）</h1>
+  <p class="lead">髪型 4 種類 × 色の組み合わせ。左がソファでスマホ（斜め正面）、右が机で勉強（斜め後ろ）です。まばたき・ペンの動き・スマホの光が動きます。</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script src="avatar.js"></script>
+<script>
+const LIST = [
+  { name: 'ゆき（ロング）', a: { hair: 'long', hairColor: '#b84a3a', outfitColor: '#3b82d6', skin: '#f6d5b8' } },
+  { name: 'たろう（ツンツン）', a: { hair: 'spiky', hairColor: '#2a1f1a', outfitColor: '#56a85a', skin: '#f1c7a1' } },
+  { name: 'みお（おだんご）', a: { hair: 'bun', hairColor: '#1d1a24', outfitColor: '#d65f8a', skin: '#f6d7b8' } },
+  { name: 'けん（ショート）', a: { hair: 'short', hairColor: '#c58b4a', outfitColor: '#f2cc5b', skin: '#c68a5f', pants: '#3a3a48' } },
+];
+const grid = document.getElementById('grid');
+const views = LIST.map((it) => {
+  const card = document.createElement('div'); card.className = 'card';
+  card.innerHTML = `<canvas></canvas><p>${it.name}</p>`; grid.appendChild(card);
+  return { c: card.querySelector('canvas'), a: it.a };
+});
+const t0 = performance.now();
+function render() {
+  const t = performance.now() - t0 + 3000;
+  for (const v of views) {
+    const dpr = window.devicePixelRatio || 1, W = Math.round(v.c.clientWidth * dpr), H = Math.round(v.c.clientHeight * dpr);
+    if (v.c.width !== W) { v.c.width = W; v.c.height = H; }
+    const ctx = v.c.getContext('2d'); ctx.clearRect(0, 0, W, H);
+    const s = H / 90;
+    // ソファの座面と、机の椅子をかんたんに
+    ctx.fillStyle = '#4a7ac0'; ctx.fillRect(W * 0.08, H * 0.7, W * 0.38, H * 0.08);
+    ctx.fillStyle = '#c9503a'; ctx.fillRect(W * 0.62, H * 0.7, W * 0.28, H * 0.06);
+    drawCharacter(ctx, W * 0.3, H * 0.72, v.a, 'front', s, t);
+    drawCharacter(ctx, W * 0.76, H * 0.72, v.a, 'back', s, t);
+  }
+}
+render(); setInterval(render, 1000 / 12);
+</script>
+</body>
+</html>
