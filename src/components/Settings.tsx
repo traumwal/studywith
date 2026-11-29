@@ -3,6 +3,7 @@ import type { Backend } from '../backend';
 import { DEFAULT_CATEGORIES, DEFAULT_STAMPS, MAX_MESSAGE_LEN, MAX_STAMPS, TONES } from '../constants';
 import { autoMessageText, clampText, stampsOf, toneOf } from '../lib/messages';
 import type { Room, UserProfile } from '../types';
+import { useKeepAwakePref, wakeLockSupported } from '../hooks/useWakeLock';
 import { ProfileEditor } from './ProfileEditor';
 
 interface Props {
@@ -25,6 +26,7 @@ export function Settings({ backend, profile, rooms, onSaveProfile, onLeaveRoom }
     saveStamps(next);
   };
   const [saved, setSaved] = useState(false);
+  const [keepAwake, setKeepAwake] = useKeepAwakePref();
 
   const saveCategories = (categories: string[]) => onSaveProfile({ ...profile, categories });
 
@@ -176,6 +178,17 @@ export function Settings({ backend, profile, rooms, onSaveProfile, onLeaveRoom }
           ))}
         </ul>
       </section>
+
+      {wakeLockSupported && (
+        <section className="card">
+          <h3>この端末</h3>
+          <label className="toggle">
+            <input type="checkbox" checked={keepAwake} onChange={(e) => setKeepAwake(e.target.checked)} />
+            <span>勉強中は画面を消さない</span>
+          </label>
+          <p className="hint">タイマーが動いている間（休憩中も）、画面が自動で暗くならないようにします。電池が気になるときはオフに。</p>
+        </section>
+      )}
 
       <section className="card">
         <h3>アカウント</h3>

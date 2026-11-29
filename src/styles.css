@@ -10,6 +10,11 @@
   --danger: #e2675b;
   --ok: #7cc47f;
   --radius: 12px;
+  /* ノッチ・ホームバーのぶんの余白（viewport-fit=cover のとき。PC では 0） */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   color-scheme: dark;
   font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', system-ui, sans-serif;
   line-height: 1.6;
@@ -18,7 +23,9 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: var(--bg); }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* スマホ：タップしたときの灰色の四角を出さない・ダブルタップで拡大しない */
+button, a, select, input, label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 h1, h2, h3 { margin: 0 0 8px; line-height: 1.3; }
 h2 { font-size: 1.15rem; }
 h3 { font-size: 1rem; }
@@ -43,7 +50,10 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .card.wide { width: min(640px, 100%); }
 
-.center-page { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.center-page {
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+}
 .login-card { width: min(420px, 100%); text-align: center; }
 .login-card .stack { text-align: left; }
 
@@ -111,7 +121,7 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 }
 
 .hud-top {
-  position: absolute; top: 12px; left: 12px; right: 12px; z-index: 2;
+  position: absolute; top: calc(12px + var(--safe-top)); left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); z-index: 2;
   display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none;
 }
 .hud-top > * { pointer-events: auto; }
@@ -133,10 +143,11 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 .hud-icon:disabled { opacity: 0.5; cursor: default; }
 
 .hud-bottom {
-  position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2;
+  position: absolute; left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); bottom: calc(12px + var(--safe-bottom)); z-index: 2;
   display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
 }
 .hud-bottom > * { pointer-events: auto; }
+.hud-top button, .hud-bottom button { -webkit-user-select: none; user-select: none; }
 /* 入りきらないときは折り返す（横スクロールは続きがあることに気づきにくい）。部屋は板の高さに合わせて置き直される */
 .stamps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; padding: 2px; }
 .stamp {
@@ -149,12 +160,12 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 
 /* パネル（家の上に開く） */
 .panel {
-  position: absolute; z-index: 3; right: 12px; top: calc(var(--hud-top) + 8px);
+  position: absolute; z-index: 3; right: calc(12px + var(--safe-right)); top: calc(var(--hud-top) + 8px);
   max-height: calc(100% - var(--hud-top) - var(--hud-bottom) - 16px);
   width: min(560px, calc(100% - 24px)); display: flex; flex-direction: column;
   border-radius: 16px; background: rgba(28, 24, 40, 0.84); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
 }
-.panel.left { right: auto; left: 12px; }
+.panel.left { right: auto; left: calc(12px + var(--safe-left)); }
 .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 6px 16px; }
 .panel-header h2 { margin: 0; font-size: 1rem; }
 .panel-close { background: none; border: none; color: inherit; font-size: 1.4rem; line-height: 1; padding: 2px 8px; border-radius: 8px; cursor: pointer; }
@@ -247,6 +258,9 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 .add-session { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: var(--bg-2); padding: 10px; border-radius: 10px; margin: 8px 0; }
 .add-session select, .add-session input[type='datetime-local'] { flex: 1 1 160px; }
 
+.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.95rem; min-height: 32px; }
+.toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }
+
 .room-list { list-style: none; padding: 0; margin: 0; }
 .room-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .room-list code { color: var(--accent); }
@@ -258,9 +272,12 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 }
 
 @media (max-width: 560px) {
-  .hud-top { top: 8px; left: 8px; right: 8px; }
-  .hud-bottom { left: 8px; right: 8px; bottom: 8px; }
-  .hud-icon { padding: 6px 10px; }
+  .hud-top { top: calc(8px + var(--safe-top)); left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); }
+  .hud-bottom { left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); bottom: calc(8px + var(--safe-bottom)); }
+  /* 指で押しやすい大きさ（44px 前後） */
+  .hud-icon { padding: 0; width: 44px; height: 44px; justify-content: center; font-size: 1.05rem; }
+  .house-name { min-height: 44px; }
+  .stamp { padding: 7px 14px; }
   .hud-icon-label { display: none; }
   .house-name { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 0; padding: 4px 14px 4px 12px; border-radius: 18px; line-height: 1.35; }
   .house-name .status-dot { grid-row: 1 / 3; }
@@ -269,13 +286,42 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
   .timer-bar:not(.active) .timer-mode .mode { flex: 1; padding: 6px 4px; }
   .timer-bar:not(.active) .category-select { flex: 1; max-width: none; }
   .local-tag { display: none; }
-  .panel, .panel.left { left: 8px; right: 8px; width: auto; top: calc(var(--hud-top) + 6px); max-height: calc(100% - var(--hud-top) - var(--hud-bottom) - 12px); }
+  /* スマホのパネルは下の板（タイマー）の上にかぶせて、画面の下まで使う。閉じればタイマーに戻る */
+  .panel, .panel.left {
+    left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); width: auto;
+    top: calc(var(--hud-top) + 6px); bottom: calc(8px + var(--safe-bottom)); max-height: none;
+  }
+  /* 閉じられないパネル（部屋がまだ無いとき）はタイマーを隠さない。部屋がなくても勉強は始められる */
+  .panel.pinned { bottom: auto; max-height: calc(100% - var(--hud-top) - var(--hud-bottom) - 12px); }
+  .panel-close { width: 44px; height: 44px; margin: -6px -6px -6px 0; }
   .timer { padding: 8px 10px; }
   .clock { font-size: 1.3rem; }
   .cat-list li { grid-template-columns: 80px 1fr 70px; }
   .session-list li { grid-template-columns: 1fr auto auto; }
   .session-date { grid-column: 1 / -1; }
   .btn.big { width: 100%; }
+}
+
+/* 横向きのスマホ（高さが足りない）でも、パネルは下の板にかぶせて縦を広く使う */
+@media (max-height: 500px) and (pointer: coarse) {
+  .panel, .panel.left { top: calc(var(--hud-top) + 6px); bottom: calc(8px + var(--safe-bottom)); max-height: none; }
+  .panel.pinned { bottom: auto; max-height: calc(100% - var(--hud-top) - var(--hud-bottom) - 12px); }
+}
+
+/* タッチの端末：iOS は 16px 未満の入力欄にフォーカスすると画面を拡大してしまう */
+@media (pointer: coarse) {
+  .input, select.input, .category-select, input, select, textarea { font-size: 16px; }
+  .btn { min-height: 40px; }
+  .btn.small { min-height: 32px; }
+}
+
+/* タッチの端末では :hover が押したあとも残るので、マウスのときだけ効かせる */
+@media (hover: none) {
+  .btn:hover:not(:disabled) { background: var(--bg-2); }
+  .btn.primary:hover:not(:disabled) { background: var(--accent); }
+  .btn.danger:hover:not(:disabled) { background: transparent; }
+  .icon-btn:hover { color: var(--muted); background: none; }
+  .panel-close:hover { background: none; }
 }
 
 /* ───── LOG ───── */
