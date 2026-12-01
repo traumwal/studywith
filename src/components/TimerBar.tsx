@@ -14,6 +14,8 @@ interface Props {
   home: HomeState;
   onActivity: (a: Activity) => void;
   onComeHome: () => void;
+  /** 朝：寝ている間、または寝たまま外出中になったあと */
+  onWakeUp: () => void;
   onGoOut: () => void;
   onStart: (category: string, pomodoro?: PomodoroPresetId) => void;
   onPause: () => void;
@@ -43,7 +45,7 @@ function mmss(ms: number) {
 const FORGOT_STOP_SEC = 6 * 60 * 60;
 
 /** 分野を選んでスタート / 休憩 / ストップ */
-export function TimerBar({ categories, timer, home, onActivity, onComeHome, onGoOut, onStart, onPause, onResume, onStop, onChangeCategory }: Props) {
+export function TimerBar({ categories, timer, home, onActivity, onComeHome, onWakeUp, onGoOut, onStart, onPause, onResume, onStop, onChangeCategory }: Props) {
   const now = useNow(1000, !!timer);
   const [choosing, setChoosing] = useState(false);
   const [category, setCategory] = useState(() => {
@@ -95,8 +97,21 @@ export function TimerBar({ categories, timer, home, onActivity, onComeHome, onGo
             <button className="act now" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>
               {current[1]} {current[2]} <span aria-hidden="true">{choosing ? '▴' : '▾'}</span>
             </button>
-            <button className="act out" onClick={onGoOut}>
-              🚪 いってきます
+            {home.activity === 'sleep' ? (
+              <button className="act home" onClick={onWakeUp}>
+                ☀ おはよう
+              </button>
+            ) : (
+              <button className="act out" onClick={onGoOut}>
+                🚪 いってきます
+              </button>
+            )}
+          </div>
+        ) : home.slept ? (
+          <div className="home-row">
+            <span className="away-label">💤 寝ていました</span>
+            <button className="act home" onClick={onWakeUp}>
+              ☀ おはよう
             </button>
           </div>
         ) : (

@@ -22,6 +22,7 @@ export function autoMessageText(tone: Tone, kind: AutoKind, category = '', durat
     'auto-home': t.home,
     'auto-out': t.out,
     'auto-sleep': t.sleep,
+    'auto-wake': t.wake,
   }[kind];
   const text = template.replace('{分野}', category).replace('{時間}', formatDuration(durationSec));
   return clampText(text);

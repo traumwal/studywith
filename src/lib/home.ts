@@ -5,7 +5,7 @@ import type { Activity, Presence, PresenceStatus } from '../types';
  *
  * - 家にいるか外出中かは「ただいま / いってきます」で切り替える。家にいる間は、アプリを閉じても家にいる
  * - ごはん・お風呂のような一時的なことは、時間が来たらごろごろ（ソファ）に戻る。家からは消えない
- * - 寝るは朝まで（12 時間）ベッドにいて、そのあとは外出中と同じ扱い（起きて開いたら「ただいま」で戻る）
+ * - 寝るは朝まで（12 時間）ベッドにいて、そのあとは外出中と同じ扱い。朝は「おはよう」で家に戻る（寝ている間も押せる）
  * - 押し忘れ対策：寝ている以外で、長い間（8 時間）一度もアプリを開かなかったら外出中にする
  */
 
@@ -43,6 +43,8 @@ export interface HomeState {
   since: number;
   /** 最後にアプリを開いていた時刻（押し忘れ対策） */
   lastSeen: number;
+  /** 寝たまま時間が来て外出中になった（朝に開いたら「ただいま」ではなく「おはよう」を出す） */
+  slept?: boolean;
 }
 
 export function initialHome(now: number): HomeState {
@@ -54,7 +56,7 @@ export function resolveHome(s: HomeState, now: number): HomeState {
   if (!s.atHome) return s;
   const limit = ACTIVITY_LIMIT_MS[s.activity];
   if (s.activity === 'sleep') {
-    return limit && now - s.since > limit ? { ...s, atHome: false, activity: 'idle', since: s.since + limit } : s;
+    return limit && now - s.since > limit ? { ...s, atHome: false, activity: 'idle', since: s.since + limit, slept: true } : s;
   }
   if (now - s.lastSeen > HOME_IDLE_OUT_MS) return { ...s, atHome: false, activity: 'idle', since: s.lastSeen + HOME_IDLE_OUT_MS };
   if (limit && now - s.since > limit) return { ...s, activity: 'idle', since: s.since + limit };

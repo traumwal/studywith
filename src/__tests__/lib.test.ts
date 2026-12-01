@@ -126,8 +126,9 @@ describe('presence', () => {
     expect(resolveHome(s('meal', H + 1), now)).toMatchObject({ atHome: true, activity: 'idle' });
     expect(resolveHome(s('game', 2 * H), now).activity).toBe('game');
     expect(resolveHome(s('sleep', 11 * H, 11 * H), now)).toMatchObject({ atHome: true, activity: 'sleep' });
-    expect(resolveHome(s('sleep', 12 * H + 1, 12 * H), now)).toMatchObject({ atHome: false });
+    expect(resolveHome(s('sleep', 12 * H + 1, 12 * H), now)).toMatchObject({ atHome: false, slept: true });
     expect(resolveHome(s('idle', 9 * H, HOME_IDLE_OUT_MS + 1), now)).toMatchObject({ atHome: false });
+    expect(resolveHome(s('idle', 9 * H, HOME_IDLE_OUT_MS + 1), now).slept).toBeFalsy();
     const out = { atHome: false, activity: 'idle' as const, since: 0, lastSeen: 0 };
     expect(resolveHome(out, now)).toBe(out);
   });

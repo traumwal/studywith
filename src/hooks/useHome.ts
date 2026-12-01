@@ -71,9 +71,10 @@ export function useHome(uid: string) {
   );
 
   /** 家で何をしているかを変える（外出中なら家に帰ったことにする） */
-  const setActivity = useCallback((activity: Activity) => update({ atHome: true, activity, since: Date.now() }), [update]);
-  const comeHome = useCallback(() => update({ atHome: true, activity: 'idle', since: Date.now() }), [update]);
-  const goOut = useCallback(() => update({ atHome: false, activity: 'idle', since: Date.now() }), [update]);
+  const setActivity = useCallback((activity: Activity) => update({ atHome: true, activity, since: Date.now(), slept: false }), [update]);
+  /** ただいま・おはよう：家に戻ってごろごろ */
+  const comeHome = useCallback(() => update({ atHome: true, activity: 'idle', since: Date.now(), slept: false }), [update]);
+  const goOut = useCallback(() => update({ atHome: false, activity: 'idle', since: Date.now(), slept: false }), [update]);
 
   return { home, setActivity, comeHome, goOut };
 }

@@ -99,7 +99,7 @@ export interface TimelineEntry {
   endedAt: number;
 }
 
-export type MessageKind = 'stamp' | 'auto-start' | 'auto-break' | 'auto-stop' | 'auto-home' | 'auto-out' | 'auto-sleep';
+export type MessageKind = 'stamp' | 'auto-start' | 'auto-break' | 'auto-stop' | 'auto-home' | 'auto-out' | 'auto-sleep' | 'auto-wake';
 
 /** rooms/{roomId}/messages/{id}：部屋の中を流れるスタンプと自動メッセージ */
 export interface RoomMessage {

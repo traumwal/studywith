@@ -354,12 +354,19 @@ function Main({
             timer={timer}
             home={home}
             onActivity={(a) => {
-              if (!home.atHome) sendAuto('auto-home');
-              if (a === 'sleep' && home.activity !== 'sleep') sendAuto('auto-sleep');
+              // 寝ていたところから別のことを選んだら「おはよう」、外出中からなら「ただいま」
+              const asleep = home.atHome ? home.activity === 'sleep' : home.slept;
+              if (asleep && a !== 'sleep') sendAuto('auto-wake');
+              else if (!home.atHome) sendAuto('auto-home');
+              if (a === 'sleep' && !(home.atHome && home.activity === 'sleep')) sendAuto('auto-sleep');
               setActivity(a);
             }}
             onComeHome={() => {
               sendAuto('auto-home');
+              comeHome();
+            }}
+            onWakeUp={() => {
+              sendAuto('auto-wake');
               comeHome();
             }}
             onGoOut={() => {

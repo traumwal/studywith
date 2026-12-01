@@ -78,6 +78,7 @@ describe('messages', () => {
     await assertSucceeds(addDoc(collection(db('alice'), 'rooms/ROOM01/messages'), msg('alice')));
     await assertSucceeds(addDoc(collection(db('alice'), 'rooms/ROOM01/messages'), msg('alice', { kind: 'auto-stop', text: '英語 50分 終わった' })));
     await assertSucceeds(addDoc(collection(db('alice'), 'rooms/ROOM01/messages'), msg('alice', { kind: 'auto-home', text: 'ただいま' })));
+    await assertSucceeds(addDoc(collection(db('alice'), 'rooms/ROOM01/messages'), msg('alice', { kind: 'auto-wake', text: 'おはよう' })));
     await assertSucceeds(getDocs(collection(db('bob'), 'rooms/ROOM01/messages')));
     await assertFails(addDoc(collection(db('alice'), 'rooms/ROOM01/messages'), msg('bob')));
   });

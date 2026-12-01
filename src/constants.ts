@@ -60,11 +60,11 @@ export const POMODORO_MESSAGE_FRESH_MS = 2 * 60 * 1000;
 export const TIMELINE_DAY_START_HOUR = 6;
 
 /** 自動メッセージの口調。{分野} {時間} はその時の分野と勉強時間に置き換わる */
-export const TONES: { id: Tone; label: string; start: string; break: string; stop: string; home: string; out: string; sleep: string }[] = [
-  { id: 'plain', label: 'ふつう', start: '{分野} 開始', break: 'ちょっと休憩', stop: '{分野} {時間} 終わった', home: 'ただいま', out: 'いってきます', sleep: 'おやすみ' },
-  { id: 'cat', label: 'ねこ', start: '{分野} するにゃ', break: 'ひと休みにゃ', stop: '{分野} {時間} できたにゃ', home: 'ただいまにゃ', out: 'いってくるにゃ', sleep: 'おやすみにゃ' },
-  { id: 'casual', label: 'ゆるい', start: '{分野}やるか〜', break: 'ちょっと休憩〜', stop: '{分野} {時間} おわり〜', home: 'ただいま〜', out: 'いってきま〜す', sleep: 'おやすみ〜' },
-  { id: 'genki', label: '元気', start: '{分野} スタート！', break: '休憩タイム！', stop: '{分野} {時間} やりきった！', home: 'ただいま！', out: 'いってきます！', sleep: 'おやすみなさい！' },
+export const TONES: { id: Tone; label: string; start: string; break: string; stop: string; home: string; out: string; sleep: string; wake: string }[] = [
+  { id: 'plain', label: 'ふつう', start: '{分野} 開始', break: 'ちょっと休憩', stop: '{分野} {時間} 終わった', home: 'ただいま', out: 'いってきます', sleep: 'おやすみ', wake: 'おはよう' },
+  { id: 'cat', label: 'ねこ', start: '{分野} するにゃ', break: 'ひと休みにゃ', stop: '{分野} {時間} できたにゃ', home: 'ただいまにゃ', out: 'いってくるにゃ', sleep: 'おやすみにゃ', wake: 'おはようにゃ' },
+  { id: 'casual', label: 'ゆるい', start: '{分野}やるか〜', break: 'ちょっと休憩〜', stop: '{分野} {時間} おわり〜', home: 'ただいま〜', out: 'いってきま〜す', sleep: 'おやすみ〜', wake: 'おはよ〜' },
+  { id: 'genki', label: '元気', start: '{分野} スタート！', break: '休憩タイム！', stop: '{分野} {時間} やりきった！', home: 'ただいま！', out: 'いってきます！', sleep: 'おやすみなさい！', wake: 'おはよう！' },
 ];
 
 export const HAIR_STYLES: { id: HairStyle; label: string }[] = [
