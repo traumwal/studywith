@@ -5,8 +5,10 @@ import { normalizeRoomCode, generateRoomCode } from '../lib/code';
 import { categoryColor } from '../lib/color';
 import { deskSetOf, effectiveStatus, roomSize, seatPosition, studiedSec } from '../room/draw';
 import { elapsedSec } from '../hooks/useStudyTimer';
-import { DEFAULT_AVATAR, PRESENCE_STALE_MS } from '../constants';
-import type { Presence, StudySession } from '../types';
+import { DEFAULT_AVATAR } from '../constants';
+import { HOME_IDLE_OUT_MS, resolveHome } from '../lib/home';
+import { presenceStatus } from '../hooks/usePresencePublisher';
+import type { Activity, Presence, StudySession } from '../types';
 
 const s = (category: string, startedAt: number, min: number): StudySession => ({
   id: `${category}-${startedAt}`,
@@ -87,10 +89,48 @@ describe('presence', () => {
     updatedAt: now - 1000,
   };
 
-  it('treats stale presence as offline', () => {
+  it('keeps a friend at home while their app is closed, until the rules say otherwise', () => {
+    const H = 60 * 60 * 1000;
     expect(effectiveStatus(base, now)).toBe('studying');
-    expect(effectiveStatus({ ...base, updatedAt: now - PRESENCE_STALE_MS - 1 }, now)).toBe('offline');
     expect(effectiveStatus(undefined, now)).toBe('offline');
+    expect(effectiveStatus({ ...base, status: 'offline' }, now)).toBe('offline');
+    // 閉じていても家にいる。8 時間開かなければ外出中
+    expect(effectiveStatus({ ...base, status: 'away', updatedAt: now - 3 * H }, now)).toBe('away');
+    expect(effectiveStatus({ ...base, status: 'away', updatedAt: now - HOME_IDLE_OUT_MS - 1 }, now)).toBe('offline');
+    // ごはんは 1 時間でごろごろに戻る
+    expect(effectiveStatus({ ...base, status: 'eating', activitySince: now - 30 * 60000 }, now)).toBe('eating');
+    expect(effectiveStatus({ ...base, status: 'eating', activitySince: now - H - 1 }, now)).toBe('away');
+    // 寝ているときは 12 時間ベッドにいて、そのあと外出中
+    const sleeping: Presence = { ...base, status: 'sleeping', activitySince: now - 10 * H, updatedAt: now - 10 * H };
+    expect(effectiveStatus(sleeping, now)).toBe('sleeping');
+    expect(effectiveStatus({ ...sleeping, activitySince: now - 12 * H - 1 }, now)).toBe('offline');
+  });
+
+  it('derives presence status from the timer and home', () => {
+    const running = { category: 'x', startedAt: 0, accumulatedSec: 0, segmentStartedAt: now };
+    const at = (activity: Activity, atHome = true) => ({ atHome, activity });
+    expect(presenceStatus(running, at('sleep', false))).toBe('studying');
+    expect(presenceStatus({ ...running, segmentStartedAt: null }, at('game'))).toBe('break');
+    expect(presenceStatus(null, at('idle', false))).toBe('offline');
+    expect(presenceStatus(null, at('idle'))).toBe('away');
+    expect(presenceStatus(null, at('meal'))).toBe('eating');
+    expect(presenceStatus(null, at('bath'))).toBe('bathing');
+    expect(presenceStatus(null, at('work'))).toBe('working');
+    expect(presenceStatus(null, at('sleep'))).toBe('sleeping');
+  });
+
+  it('moves my own state forward when time is up', () => {
+    const H = 60 * 60 * 1000;
+    const s = (activity: Activity, ago: number, seenAgo = 0) => ({ atHome: true, activity, since: now - ago, lastSeen: now - seenAgo });
+    expect(resolveHome(s('meal', 30 * 60000), now).activity).toBe('meal');
+    expect(resolveHome(s('meal', H + 1), now)).toMatchObject({ atHome: true, activity: 'idle' });
+    expect(resolveHome(s('game', 2 * H), now).activity).toBe('game');
+    expect(resolveHome(s('sleep', 11 * H, 11 * H), now)).toMatchObject({ atHome: true, activity: 'sleep' });
+    expect(resolveHome(s('sleep', 12 * H + 1, 12 * H), now)).toMatchObject({ atHome: false, slept: true });
+    expect(resolveHome(s('idle', 9 * H, HOME_IDLE_OUT_MS + 1), now)).toMatchObject({ atHome: false });
+    expect(resolveHome(s('idle', 9 * H, HOME_IDLE_OUT_MS + 1), now).slept).toBeFalsy();
+    const out = { atHome: false, activity: 'idle' as const, since: 0, lastSeen: 0 };
+    expect(resolveHome(out, now)).toBe(out);
   });
 
   it('computes studied time excluding breaks', () => {

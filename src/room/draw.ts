@@ -1,6 +1,7 @@
-import { DESK_SETS, PRESENCE_STALE_MS } from '../constants';
+import { DESK_SETS } from '../constants';
+import { effectiveStatus } from '../lib/home';
 import { categoryColor } from '../lib/color';
-import type { Avatar, DeskSet, Presence, PresenceStatus } from '../types';
+import type { Avatar, DeskSet, Presence } from '../types';
 
 /**
  * 2D 勉強部屋「空と水のテラス」の描画。すべて「論理ピクセル」で描き、呼び出し側で整数倍に拡大する。
@@ -46,11 +47,8 @@ export function seatPosition(index: number, seatCount: number, width: number) {
 }
 
 /** presence の更新が古ければオフラインとみなす */
-export function effectiveStatus(p: Presence | undefined, now: number): PresenceStatus {
-  if (!p) return 'offline';
-  if (now - p.updatedAt > PRESENCE_STALE_MS) return 'offline';
-  return p.status;
-}
+/** 相手の今の状態（家にいる時間のきまりは lib/home.ts） */
+export { effectiveStatus };
 
 export function studiedSec(p: Presence, now: number): number {
   const running = p.status === 'studying' && p.startedAt ? (now - p.startedAt) / 1000 : 0;

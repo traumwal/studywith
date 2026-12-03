@@ -1,8 +1,16 @@
 import { useEffect, useRef } from 'react';
 import type { Backend } from '../backend';
 import { PRESENCE_HEARTBEAT_MS } from '../constants';
-import type { Presence, UserProfile } from '../types';
+import { STATUS_OF, type HomeState } from '../lib/home';
+import type { Presence, PresenceStatus, UserProfile } from '../types';
 import type { ActiveTimer } from './useStudyTimer';
+
+/** タイマーが動いていれば勉強中・休憩中、止まっていれば外出中か、家で「なにしてる？」で選んだこと */
+export function presenceStatus(timer: ActiveTimer | null, home: Pick<HomeState, 'atHome' | 'activity'>): PresenceStatus {
+  if (timer) return timer.segmentStartedAt ? 'studying' : 'break';
+  if (!home.atHome) return 'offline';
+  return STATUS_OF[home.activity];
+}
 
 /**
  * 自分の状態を「入っている部屋」（ヘッダーで選んでいる部屋）にだけ送る。
@@ -14,15 +22,17 @@ export function usePresencePublisher(
   profile: UserProfile,
   roomId: string | null,
   timer: ActiveTimer | null,
+  home: HomeState,
 ) {
   const presence: Omit<Presence, 'updatedAt'> = {
     uid: profile.uid,
     displayName: profile.displayName,
     avatar: profile.avatar,
-    status: timer ? (timer.segmentStartedAt ? 'studying' : 'break') : 'away',
+    status: presenceStatus(timer, home),
     category: timer?.category ?? null,
     startedAt: timer?.segmentStartedAt ?? null,
     accumulatedSec: timer ? Math.round(timer.accumulatedSec) : 0,
+    activitySince: timer || !home.atHome ? null : home.since,
   };
   const presenceKey = JSON.stringify(presence);
 
@@ -49,14 +59,11 @@ export function usePresencePublisher(
     const onVisible = () => {
       if (document.visibilityState === 'visible') send();
     };
-    // 閉じるときは「オフライン」を送る（届かなくても一定時間でオフライン扱いになる）
-    const onHide = () => send({ status: 'offline', startedAt: null });
+    // 閉じても「オフライン」は送らない。家にいる間は、閉じても家にいる（仕様 10.3）
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('pagehide', onHide);
     return () => {
       clearInterval(heartbeat);
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('pagehide', onHide);
     };
   }, [backend, presenceKey, roomId]);
 }

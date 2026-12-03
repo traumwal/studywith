@@ -5,9 +5,9 @@
  * - 家・家具はすべて「斜めから見た箱」（box）の組み合わせ。画像素材は使わない
  * - 描き順は奥から手前へ手で並べている。アバターが家具で正しく隠れるよう、家は 3 つに分けて描く
  *     back  … 浮島・壁・キッチン・寝室・階段・勉強部屋の机と椅子の座面まで
- *     （ここに机のアバター）
- *     mid   … 椅子の背もたれ・ロフトの手すり・リビングのラグ・ソファの座面まで
- *     （ここにソファのアバター）
+ *     （ここに机とベッドのアバター）
+ *     mid   … 椅子の背もたれ・ロフトの手すり・ダイニングの奥の椅子・リビングのラグ・ソファの座面まで
+ *     （ここにソファと食卓のアバター）
  *     front … ソファのひじかけ・ローテーブル・ダイニング・バルコニー・木の葉
  *   呼び出し側は 3 つをそれぞれ 1 枚の画像にまとめておき、毎フレームは写すだけにする
  * - 動く部分（電球の点滅・鍋の湯気）は drawAnimated で毎フレーム上から描く
@@ -43,11 +43,15 @@ export interface DeskLook {
   arm: string;
   /** 勉強中（机のライトとパソコンの画面が灯る） */
   lit: boolean;
+  /** 作業中（パソコンの画面だけ灯る） */
+  screen?: boolean;
 }
 
 export interface HouseLook {
   phase: HousePhase;
   desks: [DeskLook, DeskLook];
+  /** 誰かがお風呂に入っている（お風呂の扉の窓が灯る） */
+  bath?: boolean;
 }
 
 /** 何も設定が無い席の机（モックアップの色） */
@@ -73,10 +77,31 @@ export function sofaSeats(count: number): Vec[] {
   ];
 }
 
+/** 食卓（ダイニング）の奥の椅子に座る位置。食卓の方（手前）を向く。1 人なら左の椅子 */
+export function diningSeats(count: number): Vec[] {
+  if (count <= 1) return [[103, 43, 8]];
+  return [
+    [103, 43, 8],
+    [127, 43, 8],
+  ];
+}
+
+/** ベッド（寝室のロフト）で寝る位置。枕の真ん中・敷布団の高さ。枕は 2 つ */
+export function bedSpots(count: number): Vec[] {
+  if (count <= 1) return [[116, 5.5, 55]];
+  return [
+    [115, 5.5, 55],
+    [127, 5.5, 55],
+  ];
+}
+
 /** 吹き出しと名前の看板の位置（座る位置からのずれ） */
 export const LABEL_OFFSET = {
   desk: { bubble: [0.5, -5, 33] as Vec, name: [10.5, 5, -7] as Vec },
   sofa: { bubble: [-4, 4, 42] as Vec, name: [8, 10, -8] as Vec },
+  bed: { bubble: [0, 0, 14] as Vec, name: [4, 14, -4] as Vec },
+  dining: { bubble: [-4, 4, 42] as Vec, name: [2, 20, 6] as Vec },
+  bath: { bubble: [0, 0, 27] as Vec, name: [4, 0, -5] as Vec },
 };
 
 /** 家が画面に収まるように置くための、家の外形（拡大前の単位・P の原点からのずれ） */
@@ -352,10 +377,7 @@ function drawBack(iso: Iso, look: HouseLook) {
   box(99, 5, 58, 3, 3, 4, '#ffe7a0');
   light(100.5, 6.5, 60, 16, '255,210,130', 0.4);
   garland([96, 0, 72], [140, 0, 72], 10, 4, 1);
-  box(96, 32, 50, 44, 1, 8, W.rail);
-  for (let x = 96; x <= 140; x += 5) box(x, 32, 50, 1, 1, 8, W.rail);
-  vine(108, 33, 49, 14, 3);
-  vine(130, 33, 49, 10, 4);
+  // 手すりは寝ているアバターより手前なので drawMid で描く
 
   // ── 階段 ──
   for (let i = 0; i < 10; i++) box(60 + i * 4, 4, 0, 4, 14, 40 - i * 4, W.floor2, { top: W.floor3 });
@@ -372,6 +394,7 @@ function drawBack(iso: Iso, look: HouseLook) {
   box(58, 0, 0, 2, 2, 40, W.beam);
   box(58, 42, 0, 2, 2, 40, W.beam);
   box(0, 42, 0, 2, 2, 40, W.beam);
+  drawBathDoor(iso, look.bath ?? false);
   // ロフトの下の本棚
   box(4, 44, 0, 34, 2, 30, W.beam);
   for (let k = 0; k < 3; k++) {
@@ -405,7 +428,7 @@ function drawBack(iso: Iso, look: HouseLook) {
     box(x, 13.5, 40, 1.5, 1.5, 11, d.legs);
     box(x + 18.5, 13.5, 40, 1.5, 1.5, 11, d.legs);
     box(x, 4, 51, 20, 11, 1.5, d.top);
-    const screen = d.lit ? (NIGHT ? '#bfe8ff' : '#7fc4f0') : '#2a3a5a';
+    const screen = d.lit || d.screen ? (NIGHT ? '#bfe8ff' : '#7fc4f0') : '#2a3a5a';
     box(x + 6, 5, 52.5, 8, 6, 0.6, '#c8ccd4');
     flatXZ(x + 6, 5, 53, 8, 6, '#3a3a44');
     flatXZ(x + 6.6, 5.1, 53.6, 6.8, 4.8, screen);
@@ -416,6 +439,7 @@ function drawBack(iso: Iso, look: HouseLook) {
     // 机のライト（アームと笠）
     box(x + 16, 6, 52.5, 2, 2, 8, d.arm);
     box(x + 12, 6, 60, 6, 4, 2, d.chair);
+    if (d.screen && !d.lit) light(x + 10, 5, 56, 16, '160,210,255', 0.35);
     if (d.lit) {
       light(x + 10, 5, 56, 16, '160,210,255', 0.35);
       light(x + 13, 10, 56, 30, '255,205,125', 0.42);
@@ -429,7 +453,7 @@ function drawBack(iso: Iso, look: HouseLook) {
 }
 
 function drawMid(iso: Iso, look: HouseLook) {
-  const { box, flatXY, shadow, garland, vine } = bindAll(iso);
+  const { box, flatXY, shadow, garland, vine, plant } = bindAll(iso);
   // 椅子の背もたれは低く（上半身が見えるように）。机のアバターより手前
   box(11, 27, 40, 9, 2, 4, look.desks[0].chair);
   box(36, 27, 40, 9, 2, 4, look.desks[1].chair);
@@ -440,6 +464,23 @@ function drawMid(iso: Iso, look: HouseLook) {
   garland([0, 44, 50], [60, 44, 50], 10, 3, 3);
   vine(14, 44, 39, 18, 5);
   vine(40, 44, 39, 12, 6);
+  // ダイニングの奥の椅子（食卓に座るアバターより奥）と、その奥の植木
+  shadow(98, 40, 0, 30, 26);
+  plant(92, 30, 0, 5, 32, '#c2703e', 'tall');
+  (
+    [
+      [100, 40],
+      [124, 40],
+    ] as const
+  ).forEach(([x, y]) => {
+    box(x, y, 0, 6, 6, 8, '#a8744a', { top: '#c08a58' });
+    box(x, y, 8, 6, 1.5, 8, '#8a5a36');
+  });
+  // 寝室のロフトの手すり（ベッドで寝ているアバターより手前）
+  box(96, 32, 50, 44, 1, 8, W.rail);
+  for (let x = 96; x <= 140; x += 5) box(x, 32, 50, 1, 1, 8, W.rail);
+  vine(108, 33, 49, 14, 3);
+  vine(130, 33, 49, 10, 4);
 
   // ── リビング ──
   flatXY(8, 54, 0.1, 54, 44, '#c9503a');
@@ -487,12 +528,9 @@ function drawFront(iso: Iso) {
   box(60, 50, 29, 8, 8, 5, '#f2e0b0', { top: '#fff0c8' });
   light(64, 54, 30, 26, '255,210,140', 0.35);
 
-  // ── ダイニング ──
-  shadow(98, 40, 0, 30, 26);
+  // ── ダイニング ──（奥の椅子は、座るアバターより奥なので drawMid で描く）
   (
     [
-      [100, 40],
-      [124, 40],
       [100, 66],
       [124, 66],
     ] as const
@@ -523,12 +561,12 @@ function drawFront(iso: Iso) {
   box(111, 51, 14, 6, 6, 2, '#e8dcc4');
   dot(113, 53, 16.5, '#f0643a', 2);
   dot(115, 54, 16.5, '#5aa84a', 2);
-  box(113, 52, 34, 0.6, 0.6, 20, '#3a3a44');
-  box(110, 49, 30, 7, 7, 4, '#f0643a');
-  light(113.5, 52.5, 29, 34, '255,200,120', 0.4);
+  // ペンダントライトは、奥の椅子に座る 2 人の顔にかからないよう、2 人の間の高いところに吊るす
+  box(120, 48, 48, 0.6, 0.6, 6, '#3a3a44');
+  box(117.5, 45.5, 44, 6, 6, 4, '#f0643a');
+  light(120.5, 48.5, 43, 34, '255,200,120', 0.4);
   box(98, 70, 0, 30, 6, 6, '#8a5a36', { top: '#a8744a' }); // ベンチ
   plant(134, 92, 0, 6, 31, '#3a7ab0');
-  plant(92, 30, 0, 5, 32, '#c2703e', 'tall');
 
   // ── バルコニー ──
   // 望遠鏡
@@ -597,6 +635,53 @@ function drawFront(iso: Iso) {
   vine(-4, 24, 96, 30, 10);
   vine(-4, 60, 90, 22, 11);
   vine(46, -4, 98, 28, 12);
+}
+
+// ───── お風呂 ─────
+
+/** お風呂の扉の位置（勉強部屋のロフトの下・階段の横の壁。x = 60 の面） */
+const BATH = { x: 60, y: 24, w: 12, h: 21 };
+
+/** お風呂に入っている人の吹き出しと看板を出す位置（扉の前）。2 人なら少しずらす */
+export function bathSpots(count: number): Vec[] {
+  const at: Vec = [BATH.x + 1, BATH.y + BATH.w / 2, 0];
+  if (count <= 1) return [at];
+  return [
+    [at[0], at[1] - 4, 0],
+    [at[0], at[1] + 4, 0],
+  ];
+}
+
+/** 扉：のれん（ゆ）と、すりガラスの小窓。入っている人がいれば窓が暖色に灯る */
+function drawBathDoor(iso: Iso, inUse: boolean) {
+  const { x, y, w, h } = BATH;
+  const X = x + 0.05;
+  iso.flatYZ(X, y - 1, 0, w + 2, h + 1, '#5a3a24');
+  iso.flatYZ(X + 0.05, y, 0, w, h, '#b48a58');
+  iso.flatYZ(X + 0.1, y + w / 2 - 0.2, 0, 0.4, h, '#8a6440');
+  // すりガラスの小窓
+  iso.flatYZ(X + 0.1, y + 2, 12, w - 4, 4, inUse ? '#ffe2a0' : '#d8e4ea');
+  if (inUse) iso.light(X + 1, y + w / 2, 14, 16, '255,200,120', 0.45);
+  // のれん（2 枚。白い湯気の線）
+  for (const [o, c] of [[0.5, '#2f5a9a'], [w / 2 + 0.2, '#2f5a9a']] as const) {
+    iso.flatYZ(X + 0.2, y + o, h - 9, w / 2 - 0.7, 8, c);
+    iso.flatYZ(X + 0.25, y + o + 1.2, h - 5, w / 2 - 3, 0.7, '#ffffff');
+  }
+  iso.flatYZ(X + 0.2, y - 0.5, h - 1.2, w + 1, 0.8, '#3a3a44');
+}
+
+/** 入っている人がいるときだけ毎フレーム描く、扉の上から立つ湯気 */
+export function drawBathSteam(iso: Iso, t: number) {
+  const { x, y, w, h } = BATH;
+  const g = iso.g;
+  for (let i = 0; i < 4; i++) {
+    const s = (t / 1800 + i / 4) % 1;
+    const [sx, sy] = iso.P(x + 1.5 + s * 2, y + 2 + ((i * 3.3) % (w - 3)), h + 1 + s * 10);
+    g.fillStyle = `rgba(255,255,255,${0.75 * (1 - s)})`;
+    g.beginPath();
+    g.arc(sx + Math.sin(t / 400 + i) * 0.8, sy, 1.2 + s * 1.6, 0, Math.PI * 2);
+    g.fill();
+  }
 }
 
 /** 毎フレーム描く動く部分：電球の点滅（消えている電球を上から描く）と鍋の湯気 */

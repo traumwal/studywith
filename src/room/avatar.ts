@@ -4,9 +4,15 @@ import type { Avatar } from '../types';
  * 作り込んだアバター（SVG のパスを canvas に描く）。docs/mockups/avatar.js を移したもの。
  * 座標は「座っている面の中心」を原点に、上がマイナス。全体で幅 30・高さ 66 くらい。
  *
- * pose: 'front'（ソファでスマホ・斜め正面） / 'back'（机で勉強・斜め後ろ）
+ * pose: 'front'（ソファでスマホ・斜め正面） / 'game'（ソファでゲーム・斜め正面）
+ *       / 'tea'（食卓でお茶・斜め正面） / 'meal'（食卓でごはん・斜め正面）
+ *       / 'back'（机で勉強・斜め後ろ） / 'work'（机でパソコン作業・斜め後ろ） / 'sleep'（ベッドで寝ている。原点は枕の真ん中の敷布団の高さ）
  */
-export type AvatarPose = 'front' | 'back';
+export type AvatarPose = 'front' | 'game' | 'tea' | 'meal' | 'back' | 'work' | 'sleep';
+type Holding = 'phone' | 'game' | 'tea' | 'meal';
+
+/** お茶をすすっている間（4.2 秒に 1 回、1 秒だけ）は、カップを口もとへ上げて目を閉じる */
+const sipping = (t: number) => t % 4200 < 1000;
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -131,7 +137,7 @@ function hairFront(ctx: Ctx, a: Avatar, H: string) {
   strokeCurves(ctx, [[-4, -58, -6, -50], [2, -58.5, 2.5, -51], [7.5, -56, 7, -51]], 1);
 }
 
-function front(ctx: Ctx, a: Avatar, t: number) {
+function front(ctx: Ctx, a: Avatar, t: number, holding: Holding) {
   const S = a.skin;
   const O = a.outfitColor;
   const H = a.hairColor;
@@ -162,7 +168,7 @@ function front(ctx: Ctx, a: Avatar, t: number) {
   ellipse(ctx, 10.3, -44, 1.9, 2.8, S);
   ellipse(ctx, 10.4, -44, 0.8, 1.4, tone(S, -0.12), null);
   // 顔（左下のスマホを見ている）
-  const blink = Math.floor(t / 140) % 32 === 0;
+  const blink = Math.floor(t / 140) % 32 === 0 || (holding === 'tea' && sipping(t));
   for (const [x, y] of [[-7, -42], [-0.4, -42]]) {
     if (blink) {
       ctx.strokeStyle = LINE;
@@ -193,43 +199,128 @@ function front(ctx: Ctx, a: Avatar, t: number) {
   ctx.quadraticCurveTo(-3.7, -36.6, -2.6, -37.6);
   ctx.stroke();
   hairFront(ctx, a, H);
-  // 腕・スマホ・手
-  limb(ctx, [[8, -27], [9.5, -19], [2.5, -16.5]], tone(O, -0.1), 5.6);
+  if (holding === 'phone') {
+    // 腕・スマホ・手
+    limb(ctx, [[8, -27], [9.5, -19], [2.5, -16.5]], tone(O, -0.1), 5.6);
+    shape(
+      ctx,
+      'M -5.6,-25.5 Q -5.8,-26.6 -4.6,-26.6 L 1.2,-26 Q 2.2,-25.9 2.1,-24.8 L 1.6,-17.4 Q 1.5,-16.4 0.4,-16.5 L -5.2,-17 Q -6.2,-17.1 -6.1,-18.2 Z',
+      '#2a2a34',
+    );
+    shape(ctx, 'M -4.7,-25 L 0.9,-24.5 L 0.5,-18.4 L -5,-18.9 Z', Math.floor(t / 700) % 2 ? '#a8dcff' : '#d0f0ff', null);
+    limb(ctx, [[-8, -27], [-11.5, -19.5], [-5.5, -17]], O, 5.6);
+    ellipse(ctx, -5.2, -17.4, 2.5, 2.3, S);
+    ellipse(ctx, 2.4, -17, 2.5, 2.3, S);
+    return;
+  }
+  if (holding === 'tea') {
+    // 両手でカップを持つ。ときどき口もとへ上げてすする。持っている間は湯気が立つ
+    const sip = sipping(t);
+    const my = sip ? -31 : -21;
+    limb(ctx, [[8, -27], [10, -20], [2.5, my + 1]], tone(O, -0.1), 5.6);
+    limb(ctx, [[-8, -27], [-11.5, -20], [-6.5, my + 1]], O, 5.6);
+    shape(ctx, `M -5.6,${my - 4} L 1.6,${my - 4} L 1.4,${my + 2} Q 1.2,${my + 3.6} -0.4,${my + 3.6} L -3.6,${my + 3.6} Q -5.2,${my + 3.6} -5.4,${my + 2} Z`, '#f4efe4');
+    shape(ctx, `M -5.5,${my - 1} L 1.5,${my - 1} L 1.45,${my + 0.6} L -5.45,${my + 0.6} Z`, '#e8834a', null);
+    ellipse(ctx, -2, my - 4, 3.6, 0.9, '#8a5a36', LINE, 0.8);
+    if (!sip) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 1;
+      ctx.lineCap = 'round';
+      const w = Math.sin(t / 300) * 0.8;
+      strokeCurves(ctx, [[-3.5, my - 6, -3.5 + w, my - 12], [-0.5, my - 6.5, -0.5 - w, my - 11]], 1.6);
+    }
+    ellipse(ctx, -6.4, my + 1, 2.5, 2.3, S);
+    ellipse(ctx, 2.4, my + 1, 2.5, 2.3, S);
+    return;
+  }
+  if (holding === 'meal') {
+    // 左手にお茶わん、右手のおはしで、ときどき口へ運ぶ
+    const bite = t % 1800 < 450;
+    limb(ctx, [[-8, -27], [-12, -20], [-8, -17.5]], O, 5.6);
+    shape(ctx, 'M -11.5,-21 Q -11.5,-14 -6,-14 Q -0.5,-14 -0.5,-21 Z', '#c9503a');
+    shape(ctx, 'M -9,-15.2 Q -6,-14.4 -3,-15.2', null, tone('#c9503a', -0.2), 0.7);
+    ellipse(ctx, -6, -21.2, 5.5, 1.8, '#ffffff', LINE, 0.8);
+    ellipse(ctx, -8.6, -17.4, 2.5, 2.3, S);
+    const [hx, hy] = bite ? [-1, -33] : [2.5, -21];
+    limb(ctx, [[8, -27], [11, -22], [hx + 1.5, hy + 1]], tone(O, -0.1), 5.6);
+    ctx.strokeStyle = '#8a5a36';
+    ctx.lineWidth = 0.9;
+    ctx.lineCap = 'round';
+    const [cx, cy] = bite ? [hx - 3, hy - 3.5] : [hx - 7, hy + 0.5];
+    for (const d of [0, 1.2]) {
+      ctx.beginPath();
+      ctx.moveTo(hx + 0.5, hy - 0.5 + d);
+      ctx.lineTo(cx, cy + d);
+      ctx.stroke();
+    }
+    ellipse(ctx, hx + 0.5, hy, 2.5, 2.3, S);
+    return;
+  }
+  // 腕・横持ちのゲーム機・手（ときどき画面が光り、親指が動く）
+  const press = Math.floor(t / 220) % 3 === 0 ? 0.6 : 0;
+  limb(ctx, [[8, -27], [10.5, -20], [6.5, -18.5]], tone(O, -0.1), 5.6);
+  limb(ctx, [[-8, -27], [-12, -20], [-9, -18.5]], O, 5.6);
   shape(
     ctx,
-    'M -5.6,-25.5 Q -5.8,-26.6 -4.6,-26.6 L 1.2,-26 Q 2.2,-25.9 2.1,-24.8 L 1.6,-17.4 Q 1.5,-16.4 0.4,-16.5 L -5.2,-17 Q -6.2,-17.1 -6.1,-18.2 Z',
-    '#2a2a34',
+    'M -10.5,-22.2 Q -10.5,-23.8 -8.8,-23.8 L 6.6,-23.8 Q 8.3,-23.8 8.3,-22.2 L 8.3,-16.8 Q 8.3,-15.2 6.6,-15.2 L -8.8,-15.2 Q -10.5,-15.2 -10.5,-16.8 Z',
+    '#4a4f6a',
   );
-  shape(ctx, 'M -4.7,-25 L 0.9,-24.5 L 0.5,-18.4 L -5,-18.9 Z', Math.floor(t / 700) % 2 ? '#a8dcff' : '#d0f0ff', null);
-  limb(ctx, [[-8, -27], [-11.5, -19.5], [-5.5, -17]], O, 5.6);
-  ellipse(ctx, -5.2, -17.4, 2.5, 2.3, S);
-  ellipse(ctx, 2.4, -17, 2.5, 2.3, S);
+  const flash = Math.floor(t / 900) % 4;
+  shape(ctx, 'M -5.6,-22.6 L 3.4,-22.6 L 3.4,-16.4 L -5.6,-16.4 Z', ['#8ae0c0', '#ffd27a', '#9ac8ff', '#f2a0b4'][flash], LINE, 0.6);
+  dpad(ctx, -7.8, -19.6, 1.2, 3.6, '#2a2a34');
+  ellipse(ctx, 5.8, -20.6, 0.9, 0.9, '#f0643a', null);
+  ellipse(ctx, 6.8, -18.6, 0.9, 0.9, '#e0a82a', null);
+  ellipse(ctx, -8.6, -18.4 + press, 2.5, 2.3, S);
+  ellipse(ctx, 6.4, -18.4 + (press ? 0 : 0.6), 2.5, 2.3, S);
 }
 
-function back(ctx: Ctx, a: Avatar, t: number) {
+/** 十字キー（中心 (x, y)・腕の長さ l・太さ w） */
+function dpad(ctx: Ctx, x: number, y: number, w: number, l: number, c: string) {
+  ctx.fillStyle = c;
+  ctx.fillRect(x - l / 2, y - w / 2, l, w);
+  ctx.fillRect(x - w / 2, y - l / 2, w, l);
+}
+
+function back(ctx: Ctx, a: Avatar, t: number, typing: boolean) {
   const S = a.skin;
   const O = a.outfitColor;
   const H = a.hairColor;
   const bob = (Math.floor(t / 1200) % 2) * 0.7;
   const pen = [0, 0.8, 1.6, 0.8][Math.floor(t / 160) % 4];
   ellipse(ctx, 0, 1, 12, 2.6, 'rgba(40,20,20,0.14)', null);
-  // 左腕（机の上に置いている）
-  limb(ctx, [[-8, -27], [-10.5, -22], [-6.5, -26.5]], tone(O, -0.1), 5.4);
+  // 足：椅子の右わきから床へ下ろしている（左足は椅子の陰で見えない）
+  limb(ctx, [[5, -8], [11, 3.5], [15, 11.5]], PANTS, 6);
+  ellipse(ctx, 16.6, 12.6, 3.6, 2.2, '#ffffff');
+  // 左腕（勉強中は机の上に置き、作業中はキーボードを打つ）
+  const keyL = typing && Math.floor(t / 180) % 2 === 0 ? 0.8 : 0;
+  const keyR = typing && Math.floor(t / 180) % 2 === 1 ? 0.8 : 0;
+  if (typing) {
+    limb(ctx, [[-8, -27], [-11.5, -23], [-7.5, -29.5 + keyL]], tone(O, -0.1), 5.4);
+    ellipse(ctx, -7.5, -30 + keyL, 2.3, 2.2, S);
+  } else {
+    limb(ctx, [[-8, -27], [-10.5, -22], [-6.5, -26.5]], tone(O, -0.1), 5.4);
+  }
   // 体（後ろ姿）
   shape(ctx, BODY, O);
   shape(ctx, 'M -10,-9 C -12,-18 -11,-27 -6,-30 C -6.5,-24 -6.5,-16 -5,-8 C -7,-8.2 -8.6,-8.5 -10,-9 Z', tone(O, -0.1), null);
   shape(ctx, HOOD_BACK, tone(O, -0.14));
   shape(ctx, 'M -4,-28 C -3,-24.5 3,-24.5 4,-28', null, tone(O, -0.28), 0.8);
+  if (typing) {
+    limb(ctx, [[8, -27], [12.5, -23], [9, -29.5 + keyR]], O, 5.4);
+    ellipse(ctx, 9, -30 + keyR, 2.3, 2.2, S);
+  }
   // 右腕（ペンを動かす）
-  limb(ctx, [[8, -27], [13, -22.5], [11 + pen, -29]], O, 5.4);
-  ellipse(ctx, 11 + pen, -29.6, 2.3, 2.2, S);
-  ctx.strokeStyle = '#e8b04a';
-  ctx.lineWidth = 1.2;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(11.5 + pen, -30);
-  ctx.lineTo(13.5 + pen, -34);
-  ctx.stroke();
+  if (!typing) limb(ctx, [[8, -27], [13, -22.5], [11 + pen, -29]], O, 5.4);
+  if (!typing) {
+    ellipse(ctx, 11 + pen, -29.6, 2.3, 2.2, S);
+    ctx.strokeStyle = '#e8b04a';
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(11.5 + pen, -30);
+    ctx.lineTo(13.5 + pen, -34);
+    ctx.stroke();
+  }
   // 首と頭（後ろから）
   ctx.save();
   ctx.translate(0, bob);
@@ -263,6 +354,95 @@ function back(ctx: Ctx, a: Avatar, t: number) {
   ctx.restore();
 }
 
+/** 家の単位 (x, y, z) を、拡大 scale の中での座標に（x は右下・y は左下・z は上） */
+function isoAt(scale: number) {
+  const k = 1 / scale;
+  return (x: number, y: number, z: number): [number, number] => [(x - y) * k, ((x + y) / 2 - z) * k];
+}
+
+function poly(ctx: Ctx, pts: [number, number][], fill: string, line: string | null = LINE, w = 1) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (line) {
+    ctx.strokeStyle = line;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+}
+
+/**
+ * ベッドで寝ている。原点は枕の真ん中・敷布団の上の高さ。頭は枕の上、体は掛け布団の中（y の向きに伸びる）。
+ * 掛け布団は息に合わせてゆっくりふくらみ、頭の上に Zzz が浮かぶ
+ */
+function sleep(ctx: Ctx, a: Avatar, t: number, scale: number) {
+  const I = isoAt(scale);
+  const S = a.skin;
+  const H = a.hairColor;
+  // 頭（少し小さめ・あおむけで目を閉じている）
+  const [hx, hy] = I(0, 0.5, 5);
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(-0.12);
+  ctx.scale(0.74, 0.74);
+  ctx.translate(0, 46);
+  if (a.hair === 'long') shape(ctx, 'M -13,-47 C -16,-40 -16,-33 -14,-29 C -5,-27 5,-27 13,-29 C 15,-33 15,-40 12.5,-47 Z', tone(H, -0.06));
+  if (a.hair === 'bun') ellipse(ctx, 6, -60, 5.2, 5, H);
+  if (a.hair === 'spiky') shape(ctx, HAIR_SPIKES, H);
+  shape(ctx, HEAD, S);
+  ellipse(ctx, 10.3, -44, 1.9, 2.8, S);
+  for (const x of [-7, -0.4]) {
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - 2.3, -41.6);
+    ctx.quadraticCurveTo(x, -39.8, x + 2.3, -41.6);
+    ctx.stroke();
+  }
+  ellipse(ctx, -10, -38.4, 2.2, 1.2, 'rgba(240,120,120,0.5)', null);
+  ellipse(ctx, 3.2, -38.4, 2.2, 1.2, 'rgba(240,120,120,0.5)', null);
+  ellipse(ctx, -3.7, -36.6, 1, 0.8, '#b0545a', null);
+  hairFront(ctx, a, H);
+  ctx.restore();
+
+  // 掛け布団（ベッドと同じ白地に朱色のしま）。体の形に少し盛り上がり、息に合わせてふくらむ
+  const W = 5;
+  const y0 = 2.5;
+  const y1 = 14.5;
+  const breath = Math.sin(t / 700) * 0.2;
+  const top = 2.4 + breath;
+  const foot = 1.6 + breath * 0.5;
+  const edge = '#c9b8a0';
+  poly(ctx, [I(-W, y1, 0), I(W, y1, 0), I(W, y1, foot), I(-W, y1, foot)], '#e6dccb', edge, 0.8);
+  poly(ctx, [I(W, y0, 0), I(W, y1, 0), I(W, y1, foot), I(W, y0, top)], '#d8ccb8', edge, 0.8);
+  poly(ctx, [I(-W, y0, top), I(W, y0, top), I(W, y1, foot), I(-W, y1, foot)], '#fbf7ef', edge, 0.8);
+  const zAt = (y: number) => top + ((foot - top) * (y - y0)) / (y1 - y0);
+  const fold = y0 + 2;
+  for (const sx of [-3.5, -0.5, 2.5]) {
+    poly(ctx, [I(sx, fold, zAt(fold)), I(sx + 1.5, fold, zAt(fold)), I(sx + 1.5, y1, foot), I(sx, y1, foot)], '#e8834a', null);
+    poly(ctx, [I(sx, y1, 0), I(sx + 1.5, y1, 0), I(sx + 1.5, y1, foot), I(sx, y1, foot)], '#d0703c', null);
+  }
+  // 折り返し（首もと）
+  poly(ctx, [I(-W, y0, top), I(W, y0, top), I(W, fold, zAt(fold)), I(-W, fold, zAt(fold))], '#ffffff', edge, 0.8);
+  poly(ctx, [I(-W, fold, zAt(fold)), I(W, fold, zAt(fold)), I(W, fold + 0.5, zAt(fold + 0.5)), I(-W, fold + 0.5, zAt(fold + 0.5))], '#c9503a', null);
+
+  // Zzz（ゆっくり右上へ浮かんで消える）
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 3; i++) {
+    const s = ((t / 2400 + i / 3) % 1 + 1) % 1;
+    const [zx, zy] = I(5 + s * 6, -1 - s * 4, 7 + s * 6);
+    ctx.globalAlpha = s < 0.15 ? s / 0.15 : 1 - (s - 0.15) / 0.85;
+    ctx.font = `bold ${7 + s * 5}px sans-serif`;
+    ctx.fillStyle = '#3a5ab0';
+    ctx.fillText('z', zx, zy);
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** (x, y) は座っている面の中心。scale は 1 で幅 30・高さ 66 くらい。t はアニメーションの時刻（ms） */
 export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: AvatarPose, scale: number, t: number) {
   ctx.save();
@@ -271,7 +451,9 @@ export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: A
   ctx.lineJoin = 'round';
   // 人ごとにまばたき・ペンの動きの位相をずらす
   const offset = [...(a.hairColor + a.outfitColor)].reduce((n, ch) => n + ch.charCodeAt(0) * 37, 0) % 4000;
-  if (pose === 'front') front(ctx, a, t + offset);
-  else back(ctx, a, t + offset);
+  if (pose === 'front') front(ctx, a, t + offset, 'phone');
+  else if (pose === 'game' || pose === 'tea' || pose === 'meal') front(ctx, a, t + offset, pose);
+  else if (pose === 'sleep') sleep(ctx, a, t + offset, scale);
+  else back(ctx, a, t + offset, pose === 'work');
   ctx.restore();
 }

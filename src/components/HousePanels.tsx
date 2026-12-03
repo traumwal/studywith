@@ -6,10 +6,10 @@ import { inviteUrl } from '../lib/code';
 import { mergeMessages } from '../lib/messages';
 import { formatDuration } from '../lib/time';
 import { effectiveStatus, studiedSec, type Seat } from '../room/draw';
+import { STATUS_LABEL } from '../lib/home';
 import type { Room, RoomMessage } from '../types';
 import { RoomSetup } from './RoomSetup';
 
-const STATUS_LABEL = { studying: '勉強中', break: '休憩中', away: '離席中', offline: 'オフライン' } as const;
 
 /** 家の上に開く半透明のパネル。Esc か × で閉じる（onClose が無ければ閉じられない） */
 export function Panel({

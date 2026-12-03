@@ -7,6 +7,7 @@ import { Settings } from './components/Settings';
 import { Stats } from './components/Stats';
 import { TimerBar } from './components/TimerBar';
 import { MIN_SESSION_SEC, POMODORO_MESSAGE_FRESH_MS, type PomodoroPresetId } from './constants';
+import { useHome } from './hooks/useHome';
 import { usePresencePublisher } from './hooks/usePresencePublisher';
 import { useRoom } from './hooks/useRoom';
 import { useStudyTimer } from './hooks/useStudyTimer';
@@ -155,7 +156,8 @@ function Main({
 
   // 入っている部屋（同時に入れるのは 1 つ）
   const current = rooms?.find((r) => r.id === roomId) ?? rooms?.[0] ?? null;
-  usePresencePublisher(backend, profile, current?.id ?? null, timer);
+  const { home, setActivity, comeHome, goOut } = useHome(profile.uid);
+  usePresencePublisher(backend, profile, current?.id ?? null, timer, home);
   const house = useRoom(backend, current, profile);
   const { topRef, bottomRef, insets } = useHudInsets();
 
@@ -166,7 +168,7 @@ function Main({
   const togglePanel = (id: PanelId) => setPanel((p) => (p === id ? null : id));
 
   /** スタート・休憩・ストップの自動メッセージを、入っている部屋に流す */
-  const sendAuto = (kind: AutoKind, category: string, durationSec = 0) => {
+  const sendAuto = (kind: AutoKind, category = '', durationSec = 0) => {
     if (!current) return;
     backend
       .sendMessage(current.id, {
@@ -212,6 +214,8 @@ function Main({
 
   const handleStart = (category: string, pomodoro?: PomodoroPresetId) => {
     start(category, pomodoro);
+    // 家で勉強を始めたら、終えたあとは「ごろごろ」に戻る
+    if (home.atHome) setActivity('idle');
     sendAuto('auto-start', category);
   };
 
@@ -251,7 +255,9 @@ function Main({
         ? '部屋をつくろう'
         : house.studyingCount > 0
           ? `${house.studyingCount}人が勉強中`
-          : 'いまは誰も勉強していません';
+          : house.homeCount > 0
+            ? `${house.homeCount}人が家にいます`
+            : 'みんな外出中';
 
   return (
     <div className="house" style={{ '--hud-top': `${insets.top}px`, '--hud-bottom': `${insets.bottom}px` } as CSSProperties}>
@@ -346,6 +352,27 @@ function Main({
           <TimerBar
             categories={profile.categories}
             timer={timer}
+            home={home}
+            onActivity={(a) => {
+              // 寝ていたところから別のことを選んだら「おはよう」、外出中からなら「ただいま」
+              const asleep = home.atHome ? home.activity === 'sleep' : home.slept;
+              if (asleep && a !== 'sleep') sendAuto('auto-wake');
+              else if (!home.atHome) sendAuto('auto-home');
+              if (a === 'sleep' && !(home.atHome && home.activity === 'sleep')) sendAuto('auto-sleep');
+              setActivity(a);
+            }}
+            onComeHome={() => {
+              sendAuto('auto-home');
+              comeHome();
+            }}
+            onWakeUp={() => {
+              sendAuto('auto-wake');
+              comeHome();
+            }}
+            onGoOut={() => {
+              sendAuto('auto-out');
+              goOut();
+            }}
             onStart={handleStart}
             onPause={handlePause}
             onResume={resume}

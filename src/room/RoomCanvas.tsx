@@ -9,10 +9,14 @@ import {
   DEFAULT_DESKS,
   DESK_SEATS,
   drawAnimated,
+  drawBathSteam,
   drawHouseLayer,
   HOUSE_BOUNDS,
   Iso,
   LABEL_OFFSET,
+  bathSpots,
+  bedSpots,
+  diningSeats,
   sofaSeats,
   type DeskLook,
   type HouseLayer,
@@ -44,28 +48,46 @@ interface Occupant {
   seat: Seat;
   avatar: Avatar;
   status: PresenceStatus;
-  place: 'desk' | 'sofa';
+  place: 'desk' | 'sofa' | 'dining' | 'bed' | 'bath';
   at: [number, number, number];
   pose: AvatarPose;
 }
 
 /**
  * 状態から居場所を決める（仕様 10.3）。
- * 勉強中 → 勉強部屋の自分の机（席の順番で机が決まる） / 休憩中・開いているだけ → ソファでスマホ（2 人なら並ぶ）。
- * オフライン（寝室で寝ている）はポーズができるまで家には出さない。
+ * 勉強中 → 勉強部屋の自分の机（席の順番で机が決まる） / ごろごろ → ソファでスマホ / ゲーム中 → ソファでゲーム
+ * （ソファは 2 人なら並ぶ） / 休憩中 → 食卓でお茶 / ごはん中 → 食卓でごはん（食卓は 2 人なら奥の椅子に並ぶ）
+ * / おやすみ中 → 寝室のベッド（2 人なら枕を並べる） / 作業中 → 自分の机でパソコン / お風呂中 → お風呂の扉の前に吹き出しだけ（姿は出さない）。
+ * 外出中（オフライン）は家には出さない。
  */
 export function placeOccupants(seats: Seat[], now: number): Occupant[] {
   const list: Occupant[] = [];
-  const sofa: { seat: Seat; avatar: Avatar; status: PresenceStatus }[] = [];
+  const sofa: Omit<Occupant, 'place' | 'at'>[] = [];
+  const dining: Omit<Occupant, 'place' | 'at'>[] = [];
+  const bed: Omit<Occupant, 'place' | 'at'>[] = [];
+  const bath: Omit<Occupant, 'place' | 'at'>[] = [];
   seats.slice(0, DESK_SEATS.length).forEach((seat, i) => {
     const p = seat.presence;
     if (!p?.avatar) return;
     const status = effectiveStatus(p, now);
-    if (status === 'studying') list.push({ seat, avatar: p.avatar, status, place: 'desk', at: DESK_SEATS[i], pose: 'back' });
-    else if (status === 'break' || status === 'away') sofa.push({ seat, avatar: p.avatar, status });
+    const o = { seat, avatar: p.avatar, status };
+    if (status === 'studying') list.push({ ...o, place: 'desk', at: DESK_SEATS[i], pose: 'back' });
+    else if (status === 'working') list.push({ ...o, place: 'desk', at: DESK_SEATS[i], pose: 'work' });
+    else if (status === 'bathing') bath.push({ ...o, pose: 'front' });
+    else if (status === 'away') sofa.push({ ...o, pose: 'front' });
+    else if (status === 'break') dining.push({ ...o, pose: 'tea' });
+    else if (status === 'eating') dining.push({ ...o, pose: 'meal' });
+    else if (status === 'gaming') sofa.push({ ...o, pose: 'game' });
+    else if (status === 'sleeping') bed.push({ ...o, pose: 'sleep' });
   });
   const spots = sofaSeats(sofa.length);
-  sofa.forEach((o, i) => list.push({ ...o, place: 'sofa', at: spots[i], pose: 'front' }));
+  sofa.forEach((o, i) => list.push({ ...o, place: 'sofa', at: spots[i] }));
+  const chairs = diningSeats(dining.length);
+  dining.forEach((o, i) => list.push({ ...o, place: 'dining', at: chairs[i] }));
+  const doors = bathSpots(bath.length);
+  bath.forEach((o, i) => list.push({ ...o, place: 'bath', at: doors[i] }));
+  const pillows = bedSpots(bed.length);
+  bed.forEach((o, i) => list.push({ ...o, place: 'bed', at: pillows[i] }));
   return list;
 }
 
@@ -75,7 +97,8 @@ function deskLooks(seats: Seat[], now: number): [DeskLook, DeskLook] {
     const p = seats[i]?.presence;
     if (!p?.avatar) return def;
     const set = deskSetOf(p.avatar);
-    return { top: set.top, legs: def.legs, chair: set.chair, arm: set.arm, lit: effectiveStatus(p, now) === 'studying' };
+    const status = effectiveStatus(p, now);
+    return { top: set.top, legs: def.legs, chair: set.chair, arm: set.arm, lit: status === 'studying', screen: status === 'working' };
   }) as [DeskLook, DeskLook];
 }
 
@@ -153,7 +176,7 @@ function bubble(ctx: CanvasRenderingContext2D, x: number, y: number, text: strin
   ctx.font = `bold ${5.5 * k}px ${FONT}`;
   const w = ctx.measureText(text).width + 12 * k;
   const h = 10 * k;
-  const bx = Math.round(align === 'center' ? x - w / 2 : align === 'left' ? x - w + 6 * k : x - 6 * k);
+  const bx = Math.round(alignedLeft(x, w, k, align));
   const by = Math.round(y - h - 3 * k);
   ctx.fillStyle = 'rgba(20,40,100,0.2)';
   ctx.fillRect(bx + k, by + k, w, h);
@@ -168,24 +191,37 @@ function bubble(ctx: CanvasRenderingContext2D, x: number, y: number, text: strin
   ctx.fillText(text, bx + 8 * k, by + h / 2 + 0.5 * k);
 }
 
-/** 名前の看板。自分は朱色 */
-function nameTag(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, me: boolean, k: number) {
+/** 幅 w の札を、x を基準に align の向きへ伸ばしたときの左端（左右に伸ばすときは x から 4 だけはみ出す） */
+function alignedLeft(x: number, w: number, k: number, align: BubbleAlign) {
+  if (align === 'center') return x - w / 2;
+  return align === 'left' ? x - w + 4 * k : x - 4 * k;
+}
+
+/** 名前の看板。自分は朱色。同じ場所に 2 人いるときは吹き出しと同じ向きへ伸ばす */
+function nameTag(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, me: boolean, k: number, align: BubbleAlign) {
   ctx.font = `bold ${4.5 * k}px ${FONT}`;
   const w = ctx.measureText(text).width + 6 * k;
   const h = 7 * k;
-  const bx = Math.round(x - w / 2);
+  const bx = Math.round(alignedLeft(x, w, k, align));
   ctx.fillStyle = me ? ME_COLOR : '#e2cca2';
   ctx.fillRect(bx, y, w, h);
   ctx.fillStyle = me ? '#fff' : '#4a3420';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.fillText(text, x, y + h / 2 + 0.3 * k);
+  ctx.fillText(text, bx + w / 2, y + h / 2 + 0.3 * k);
 }
 
 function bubbleOf(o: Occupant, now: number): [string, string] {
   const p = o.seat.presence!;
   if (o.status === 'studying') return [`${p.category ?? '勉強'} ${shortDuration(studiedSec(p, now))}`, categoryColor(p.category ?? '')];
   if (o.status === 'break') return [`休憩中 ${shortDuration(studiedSec(p, now))}`, '#d9a43a'];
+  // 一時的なことは、始めてからの時間も出す（長すぎれば、そのままにしているのが分かる）
+  const since = p.activitySince ? ` ${shortDuration(Math.max(0, now - p.activitySince) / 1000)}` : '';
+  if (o.status === 'eating') return [`ごはん中${since}`, '#e8834a'];
+  if (o.status === 'bathing') return [`お風呂中${since}`, '#4a8ad0'];
+  if (o.status === 'gaming') return [`ゲーム中${since}`, '#3aa8c8'];
+  if (o.status === 'working') return [`作業中${since}`, '#6a7a8a'];
+  if (o.status === 'sleeping') return ['おやすみ中', '#5a6ab8'];
   return ['ごろごろ中', '#9a7ad6'];
 }
 
@@ -270,16 +306,17 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
       }
 
       // 家：時間帯・大きさ・机の見た目が変わったときだけ描き直す
-      const look: HouseLook = { phase, desks: deskLooks(list, nowMs) };
-      const key = `${phase}|${cw}x${ch}|${k}|${JSON.stringify(look.desks)}`;
+      const occupants = placeOccupants(list, nowMs);
+      const bathing = occupants.some((o) => o.place === 'bath');
+      const look: HouseLook = { phase, desks: deskLooks(list, nowMs), bath: bathing };
+      const key = `${phase}|${cw}x${ch}|${k}|${JSON.stringify(look.desks)}|${bathing}`;
       if (layers?.key !== key) layers = { key, ...renderLayers(cw, ch, k, ox, oy, look) };
 
-      const occupants = placeOccupants(list, nowMs);
       const iso = new Iso(ctx, ox, oy, phase === 'night');
-      const drawAvatars = (place: Occupant['place']) => {
+      const drawAvatars = (...places: Occupant['place'][]) => {
         ctx.setTransform(k, 0, 0, k, 0, 0);
         for (const o of occupants) {
-          if (o.place !== place) continue;
+          if (!places.includes(o.place)) continue;
           const [sx, sy] = iso.P(...o.at);
           drawCharacter(ctx, sx, sy, o.avatar, o.pose, AVATAR_SCALE, t);
         }
@@ -288,12 +325,13 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cw, ch);
       ctx.drawImage(layers.back, ...layers.at);
-      drawAvatars('desk');
+      drawAvatars('desk', 'bed');
       ctx.drawImage(layers.mid, ...layers.at);
-      drawAvatars('sofa');
+      drawAvatars('sofa', 'dining');
       ctx.drawImage(layers.front, ...layers.at);
       ctx.setTransform(k, 0, 0, k, 0, 0);
       drawAnimated(iso, layers.bulbs, t);
+      if (bathing) drawBathSteam(iso, t);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
 
       // 時間帯の暗さと明かり。暗さは家とアバターにだけかける（空はもう時間帯の色）
@@ -326,7 +364,7 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
         const [nx, ny] = iso.P(o.at[0] + off.name[0], o.at[1] + off.name[1], o.at[2] + off.name[2]);
         const [text, dot] = bubbleOf(o, nowMs);
         bubble(ctx, bx * k, by * k, text, dot, kk, aligns[i]);
-        nameTag(ctx, nx * k, ny * k, o.seat.presence!.displayName, o.seat.isMe, kk);
+        nameTag(ctx, nx * k, ny * k, o.seat.presence!.displayName, o.seat.isMe, kk, o.place === 'desk' ? 'center' : aligns[i]);
       });
     };
 
