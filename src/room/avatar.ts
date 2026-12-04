@@ -378,6 +378,11 @@ function poly(ctx: Ctx, pts: [number, number][], fill: string, line: string | nu
  * 掛け布団は息に合わせてゆっくりふくらみ、頭の上に Zzz が浮かぶ
  */
 function sleep(ctx: Ctx, a: Avatar, t: number, scale: number) {
+  sleepHead(ctx, a, scale);
+  sleepCover(ctx, t, scale);
+}
+
+function sleepHead(ctx: Ctx, a: Avatar, scale: number) {
   const I = isoAt(scale);
   const S = a.skin;
   const H = a.hairColor;
@@ -407,7 +412,11 @@ function sleep(ctx: Ctx, a: Avatar, t: number, scale: number) {
   ellipse(ctx, -3.7, -36.6, 1, 0.8, '#b0545a', null);
   hairFront(ctx, a, H);
   ctx.restore();
+}
 
+/** 掛け布団と Zzz（絵のアバターでも同じものを重ねる） */
+function sleepCover(ctx: Ctx, t: number, scale: number) {
+  const I = isoAt(scale);
   // 掛け布団（ベッドと同じ白地に朱色のしま）。体の形に少し盛り上がり、息に合わせてふくらむ
   const W = 5;
   const y0 = 2.5;
@@ -443,11 +452,64 @@ function sleep(ctx: Ctx, a: Avatar, t: number, scale: number) {
   ctx.globalAlpha = 1;
 }
 
+// ───── 絵のアバター（試作） ─────
+// ChatGPT で描いたキャラの絵（public/avatars/<キャラ>/<pose>.png、白い背景を抜いたもの）。
+// (ax, ay) は絵の中の「座っている面の中心」（寝る姿は頭の真ん中）、u は絵の 1px がアバターの単位でいくつか。
+// 今は試しに見え方を確かめるためだけのもので、URL に ?char=beret を付けたときだけ全員をこの絵にする
+type Sprite = { ax: number; ay: number; u: number; flip?: boolean };
+const SEATED = 0.125;
+const CHARACTERS: Record<string, Record<AvatarPose, Sprite>> = {
+  beret: {
+    tea: { ax: 126, ay: 384, u: SEATED },
+    meal: { ax: 126, ay: 384, u: SEATED },
+    front: { ax: 140, ay: 394, u: SEATED },
+    game: { ax: 170, ay: 424, u: SEATED },
+    back: { ax: 218, ay: 377, u: SEATED, flip: true },
+    work: { ax: 224, ay: 377, u: SEATED, flip: true },
+    sleep: { ax: 150, ay: 124, u: 0.09, flip: true },
+  },
+};
+const forcedCharacter = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('char');
+const images = new Map<string, HTMLImageElement>();
+function spriteImage(name: string, pose: AvatarPose): HTMLImageElement | null {
+  const key = `${name}/${pose}`;
+  let img = images.get(key);
+  if (!img) {
+    img = new Image();
+    img.src = `${import.meta.env.BASE_URL}avatars/${key}.png`;
+    images.set(key, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+/** 絵のアバターを描けたら true（まだ読み込み中・キャラが無いときは false で、ふつうのアバターを描く） */
+function drawSprite(ctx: Ctx, name: string, pose: AvatarPose, t: number, scale: number): boolean {
+  const sp = CHARACTERS[name]?.[pose];
+  const img = sp && spriteImage(name, pose);
+  if (!sp || !img) return false;
+  ctx.save();
+  if (pose === 'sleep') {
+    // 頭は枕の上（ふつうのアバターの頭と同じ場所）。絵は頭が左上なので左右を反転して、体が掛け布団の向き（左下）へ伸びるようにする
+    const [hx, hy] = isoAt(scale)(0, 0.5, 5);
+    ctx.translate(hx, hy - 4);
+  }
+  if (sp.flip) ctx.scale(-1, 1);
+  ctx.scale(sp.u, sp.u);
+  ctx.drawImage(img, -sp.ax, -sp.ay);
+  ctx.restore();
+  if (pose === 'sleep') sleepCover(ctx, t, scale);
+  return true;
+}
+
 /** (x, y) は座っている面の中心。scale は 1 で幅 30・高さ 66 くらい。t はアニメーションの時刻（ms） */
 export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: AvatarPose, scale: number, t: number) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
+  if (forcedCharacter && drawSprite(ctx, forcedCharacter, pose, t, scale)) {
+    ctx.restore();
+    return;
+  }
   ctx.lineJoin = 'round';
   // 人ごとにまばたき・ペンの動きの位相をずらす
   const offset = [...(a.hairColor + a.outfitColor)].reduce((n, ch) => n + ch.charCodeAt(0) * 37, 0) % 4000;
