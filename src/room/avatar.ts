@@ -1,4 +1,5 @@
-import type { Avatar } from '../types';
+import { characterImage } from '../constants';
+import type { Avatar, CharacterId } from '../types';
 
 /**
  * 作り込んだアバター（SVG のパスを canvas に描く）。docs/mockups/avatar.js を移したもの。
@@ -452,14 +453,13 @@ function sleepCover(ctx: Ctx, t: number, scale: number) {
   ctx.globalAlpha = 1;
 }
 
-// ───── 絵のアバター（試作） ─────
-// ChatGPT で描いたキャラの絵（public/avatars/<キャラ>/<pose>.png、白い背景を抜いたもの）。
+// ───── 絵のキャラ ─────
+// ChatGPT で描いたキャラの絵（public/avatars/<キャラ>/<pose>.webp、白い背景を抜いたもの）。
 // (ax, ay) は絵の中の「座っている面の中心」（寝る姿は頭の真ん中）、u は絵の 1px がアバターの単位でいくつか。
-// 今は試しに見え方を確かめるためだけのもので、URL に ?char=beret を付けたときだけ全員をこの絵にする。
-// ?char=beret,sleepy のように並べると、人ごと（uid）に振り分ける
+// flip は左右反転（机の姿は机の方を向くように、寝る姿は体が掛け布団の向きに伸びるように）
 type Sprite = { ax: number; ay: number; u: number; flip?: boolean };
 const SEATED = 0.125;
-const CHARACTERS: Record<string, Record<AvatarPose, Sprite>> = {
+const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
   beret: {
     tea: { ax: 126, ay: 384, u: SEATED },
     meal: { ax: 126, ay: 384, u: SEATED },
@@ -478,35 +478,36 @@ const CHARACTERS: Record<string, Record<AvatarPose, Sprite>> = {
     work: { ax: 224, ay: 366, u: SEATED, flip: true },
     sleep: { ax: 133, ay: 128, u: 0.09, flip: true },
   },
+  spirit: {
+    tea: { ax: 144, ay: 376, u: SEATED },
+    meal: { ax: 153, ay: 376, u: SEATED },
+    front: { ax: 150, ay: 386, u: SEATED },
+    game: { ax: 169, ay: 416, u: SEATED },
+    back: { ax: 218, ay: 371, u: SEATED, flip: true },
+    work: { ax: 224, ay: 371, u: SEATED, flip: true },
+    sleep: { ax: 150, ay: 138, u: 0.09, flip: true },
+  },
 };
-const forcedCharacters = (typeof location === 'undefined' ? '' : new URLSearchParams(location.search).get('char') ?? '')
-  .split(',')
-  .filter((n) => n in CHARACTERS);
-function forcedCharacter(who: string): string | null {
-  if (!forcedCharacters.length) return null;
-  const h = [...who].reduce((n, ch) => n + ch.charCodeAt(0), 0);
-  return forcedCharacters[h % forcedCharacters.length];
-}
 const images = new Map<string, HTMLImageElement>();
-function spriteImage(name: string, pose: AvatarPose): HTMLImageElement | null {
-  const key = `${name}/${pose}`;
+function spriteImage(id: CharacterId, pose: AvatarPose): HTMLImageElement | null {
+  const key = `${id}/${pose}`;
   let img = images.get(key);
   if (!img) {
     img = new Image();
-    img.src = `${import.meta.env.BASE_URL}avatars/${key}.png`;
+    img.src = characterImage(id, pose);
     images.set(key, img);
   }
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
-/** 絵のアバターを描けたら true（まだ読み込み中・キャラが無いときは false で、ふつうのアバターを描く） */
-function drawSprite(ctx: Ctx, name: string, pose: AvatarPose, t: number, scale: number): boolean {
-  const sp = CHARACTERS[name]?.[pose];
-  const img = sp && spriteImage(name, pose);
+/** 絵のキャラを描けたら true（まだ読み込み中・知らないキャラのときは false で、髪型と色のアバターを描く） */
+function drawSprite(ctx: Ctx, id: CharacterId, pose: AvatarPose, t: number, scale: number): boolean {
+  const sp = SPRITES[id]?.[pose];
+  const img = sp && spriteImage(id, pose);
   if (!sp || !img) return false;
   ctx.save();
   if (pose === 'sleep') {
-    // 頭は枕の上（ふつうのアバターの頭と同じ場所）。絵は頭が左上なので左右を反転して、体が掛け布団の向き（左下）へ伸びるようにする
+    // 頭は枕の上（髪型と色のアバターの頭と同じ場所）。体は掛け布団の中
     const [hx, hy] = isoAt(scale)(0, 0.5, 5);
     ctx.translate(hx, hy - 4);
   }
@@ -519,12 +520,11 @@ function drawSprite(ctx: Ctx, name: string, pose: AvatarPose, t: number, scale: 
 }
 
 /** (x, y) は座っている面の中心。scale は 1 で幅 30・高さ 66 くらい。t はアニメーションの時刻（ms） */
-export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: AvatarPose, scale: number, t: number, who = '') {
+export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: AvatarPose, scale: number, t: number) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  const character = forcedCharacter(who);
-  if (character && drawSprite(ctx, character, pose, t, scale)) {
+  if (a.character && drawSprite(ctx, a.character, pose, t, scale)) {
     ctx.restore();
     return;
   }

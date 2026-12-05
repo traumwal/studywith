@@ -318,7 +318,7 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
         for (const o of occupants) {
           if (!places.includes(o.place)) continue;
           const [sx, sy] = iso.P(...o.at);
-          drawCharacter(ctx, sx, sy, o.avatar, o.pose, AVATAR_SCALE, t, o.seat.uid);
+          drawCharacter(ctx, sx, sy, o.avatar, o.pose, AVATAR_SCALE, t);
         }
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       };

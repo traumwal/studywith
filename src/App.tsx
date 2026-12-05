@@ -71,7 +71,7 @@ export function App() {
       <div className="center-page">
         <div className="card wide">
           <h2>アバターを選ぼう</h2>
-          <p className="hint">髪型と色を選ぶだけ。あとから設定で変えられます。</p>
+          <p className="hint">キャラを選ぶか、髪型と色を選ぶだけ。あとから設定で変えられます。</p>
           <ProfileEditor
             initial={newProfile(user.uid, user.suggestedName ?? '')}
             submitLabel="この見た目ではじめる"
