@@ -489,22 +489,29 @@ const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
   },
 };
 const images = new Map<string, HTMLImageElement>();
+const POSES: AvatarPose[] = ['back', 'work', 'front', 'game', 'tea', 'meal', 'sleep'];
+/** キャラの絵。初めて出てきたときに 7 枚まとめて読み込み始める（姿が変わったときに待たないように） */
 function spriteImage(id: CharacterId, pose: AvatarPose): HTMLImageElement | null {
-  const key = `${id}/${pose}`;
-  let img = images.get(key);
-  if (!img) {
-    img = new Image();
-    img.src = characterImage(id, pose);
-    images.set(key, img);
+  if (!images.has(`${id}/${pose}`)) {
+    for (const p of POSES) {
+      const img = new Image();
+      img.src = characterImage(id, p);
+      images.set(`${id}/${p}`, img);
+    }
   }
+  const img = images.get(`${id}/${pose}`)!;
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
-/** 絵のキャラを描けたら true（まだ読み込み中・知らないキャラのときは false で、髪型と色のアバターを描く） */
+/**
+ * 絵のキャラを描く。知らないキャラ（新しいキャラを古いアプリで見たとき）は false で、髪型と色のアバターを描く。
+ * 絵がまだ読み込み中のときは何も描かない（髪型と色のアバターが一瞬見えないように）
+ */
 function drawSprite(ctx: Ctx, id: CharacterId, pose: AvatarPose, t: number, scale: number): boolean {
   const sp = SPRITES[id]?.[pose];
-  const img = sp && spriteImage(id, pose);
-  if (!sp || !img) return false;
+  if (!sp) return false;
+  const img = spriteImage(id, pose);
+  if (!img) return true;
   ctx.save();
   if (pose === 'sleep') {
     // 頭は枕の上（髪型と色のアバターの頭と同じ場所）。体は掛け布団の中
