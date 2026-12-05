@@ -455,7 +455,8 @@ function sleepCover(ctx: Ctx, t: number, scale: number) {
 // ───── 絵のアバター（試作） ─────
 // ChatGPT で描いたキャラの絵（public/avatars/<キャラ>/<pose>.png、白い背景を抜いたもの）。
 // (ax, ay) は絵の中の「座っている面の中心」（寝る姿は頭の真ん中）、u は絵の 1px がアバターの単位でいくつか。
-// 今は試しに見え方を確かめるためだけのもので、URL に ?char=beret を付けたときだけ全員をこの絵にする
+// 今は試しに見え方を確かめるためだけのもので、URL に ?char=beret を付けたときだけ全員をこの絵にする。
+// ?char=beret,sleepy のように並べると、人ごと（uid）に振り分ける
 type Sprite = { ax: number; ay: number; u: number; flip?: boolean };
 const SEATED = 0.125;
 const CHARACTERS: Record<string, Record<AvatarPose, Sprite>> = {
@@ -468,8 +469,24 @@ const CHARACTERS: Record<string, Record<AvatarPose, Sprite>> = {
     work: { ax: 224, ay: 377, u: SEATED, flip: true },
     sleep: { ax: 150, ay: 124, u: 0.09, flip: true },
   },
+  sleepy: {
+    tea: { ax: 126, ay: 372, u: SEATED },
+    meal: { ax: 120, ay: 372, u: SEATED },
+    front: { ax: 139, ay: 382, u: SEATED },
+    game: { ax: 170, ay: 412, u: SEATED },
+    back: { ax: 218, ay: 365, u: SEATED, flip: true },
+    work: { ax: 224, ay: 366, u: SEATED, flip: true },
+    sleep: { ax: 133, ay: 128, u: 0.09, flip: true },
+  },
 };
-const forcedCharacter = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('char');
+const forcedCharacters = (typeof location === 'undefined' ? '' : new URLSearchParams(location.search).get('char') ?? '')
+  .split(',')
+  .filter((n) => n in CHARACTERS);
+function forcedCharacter(who: string): string | null {
+  if (!forcedCharacters.length) return null;
+  const h = [...who].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  return forcedCharacters[h % forcedCharacters.length];
+}
 const images = new Map<string, HTMLImageElement>();
 function spriteImage(name: string, pose: AvatarPose): HTMLImageElement | null {
   const key = `${name}/${pose}`;
@@ -502,11 +519,12 @@ function drawSprite(ctx: Ctx, name: string, pose: AvatarPose, t: number, scale: 
 }
 
 /** (x, y) は座っている面の中心。scale は 1 で幅 30・高さ 66 くらい。t はアニメーションの時刻（ms） */
-export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: AvatarPose, scale: number, t: number) {
+export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: AvatarPose, scale: number, t: number, who = '') {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  if (forcedCharacter && drawSprite(ctx, forcedCharacter, pose, t, scale)) {
+  const character = forcedCharacter(who);
+  if (character && drawSprite(ctx, character, pose, t, scale)) {
     ctx.restore();
     return;
   }
