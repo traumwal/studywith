@@ -1,5 +1,8 @@
 export type HairStyle = 'short' | 'long' | 'bun' | 'spiky';
 
+/** 絵のキャラ（public/avatars/<id>/）。選んでいないときは髪型と色で作るアバター */
+export type CharacterId = 'beret' | 'sleepy' | 'spirit';
+
 export type DeskSetId = 'ash' | 'walnut' | 'white' | 'oak' | 'mortar';
 
 export interface Avatar {
@@ -9,6 +12,8 @@ export interface Avatar {
   skin: string;
   /** 机と椅子の色の組み合わせ（古いデータには無いので省略可。無ければ既定の組み合わせ） */
   desk?: DeskSetId;
+  /** 絵のキャラ。あれば髪型・色の代わりにこの絵で描く（無ければ髪型と色で作るアバター） */
+  character?: CharacterId;
 }
 
 /** 机（天板・フレーム）と椅子をセットにした色の組み合わせ */

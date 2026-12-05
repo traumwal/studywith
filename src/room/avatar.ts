@@ -1,4 +1,5 @@
-import type { Avatar } from '../types';
+import { characterImage } from '../constants';
+import type { Avatar, CharacterId } from '../types';
 
 /**
  * 作り込んだアバター（SVG のパスを canvas に描く）。docs/mockups/avatar.js を移したもの。
@@ -378,6 +379,11 @@ function poly(ctx: Ctx, pts: [number, number][], fill: string, line: string | nu
  * 掛け布団は息に合わせてゆっくりふくらみ、頭の上に Zzz が浮かぶ
  */
 function sleep(ctx: Ctx, a: Avatar, t: number, scale: number) {
+  sleepHead(ctx, a, scale);
+  sleepCover(ctx, t, scale);
+}
+
+function sleepHead(ctx: Ctx, a: Avatar, scale: number) {
   const I = isoAt(scale);
   const S = a.skin;
   const H = a.hairColor;
@@ -407,7 +413,11 @@ function sleep(ctx: Ctx, a: Avatar, t: number, scale: number) {
   ellipse(ctx, -3.7, -36.6, 1, 0.8, '#b0545a', null);
   hairFront(ctx, a, H);
   ctx.restore();
+}
 
+/** 掛け布団と Zzz（絵のアバターでも同じものを重ねる） */
+function sleepCover(ctx: Ctx, t: number, scale: number) {
+  const I = isoAt(scale);
   // 掛け布団（ベッドと同じ白地に朱色のしま）。体の形に少し盛り上がり、息に合わせてふくらむ
   const W = 5;
   const y0 = 2.5;
@@ -443,11 +453,81 @@ function sleep(ctx: Ctx, a: Avatar, t: number, scale: number) {
   ctx.globalAlpha = 1;
 }
 
+// ───── 絵のキャラ ─────
+// ChatGPT で描いたキャラの絵（public/avatars/<キャラ>/<pose>.webp、白い背景を抜いたもの）。
+// (ax, ay) は絵の中の「座っている面の中心」（寝る姿は頭の真ん中）、u は絵の 1px がアバターの単位でいくつか。
+// flip は左右反転（机の姿は机の方を向くように、寝る姿は体が掛け布団の向きに伸びるように）
+type Sprite = { ax: number; ay: number; u: number; flip?: boolean };
+const SEATED = 0.125;
+const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
+  beret: {
+    tea: { ax: 126, ay: 384, u: SEATED },
+    meal: { ax: 126, ay: 384, u: SEATED },
+    front: { ax: 140, ay: 394, u: SEATED },
+    game: { ax: 170, ay: 424, u: SEATED },
+    back: { ax: 218, ay: 377, u: SEATED, flip: true },
+    work: { ax: 224, ay: 377, u: SEATED, flip: true },
+    sleep: { ax: 150, ay: 124, u: 0.09, flip: true },
+  },
+  sleepy: {
+    tea: { ax: 126, ay: 372, u: SEATED },
+    meal: { ax: 120, ay: 372, u: SEATED },
+    front: { ax: 139, ay: 382, u: SEATED },
+    game: { ax: 170, ay: 412, u: SEATED },
+    back: { ax: 218, ay: 365, u: SEATED, flip: true },
+    work: { ax: 224, ay: 366, u: SEATED, flip: true },
+    sleep: { ax: 133, ay: 128, u: 0.09, flip: true },
+  },
+  spirit: {
+    tea: { ax: 144, ay: 376, u: SEATED },
+    meal: { ax: 153, ay: 376, u: SEATED },
+    front: { ax: 150, ay: 386, u: SEATED },
+    game: { ax: 169, ay: 416, u: SEATED },
+    back: { ax: 218, ay: 371, u: SEATED, flip: true },
+    work: { ax: 224, ay: 371, u: SEATED, flip: true },
+    sleep: { ax: 150, ay: 138, u: 0.09, flip: true },
+  },
+};
+const images = new Map<string, HTMLImageElement>();
+function spriteImage(id: CharacterId, pose: AvatarPose): HTMLImageElement | null {
+  const key = `${id}/${pose}`;
+  let img = images.get(key);
+  if (!img) {
+    img = new Image();
+    img.src = characterImage(id, pose);
+    images.set(key, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+/** 絵のキャラを描けたら true（まだ読み込み中・知らないキャラのときは false で、髪型と色のアバターを描く） */
+function drawSprite(ctx: Ctx, id: CharacterId, pose: AvatarPose, t: number, scale: number): boolean {
+  const sp = SPRITES[id]?.[pose];
+  const img = sp && spriteImage(id, pose);
+  if (!sp || !img) return false;
+  ctx.save();
+  if (pose === 'sleep') {
+    // 頭は枕の上（髪型と色のアバターの頭と同じ場所）。体は掛け布団の中
+    const [hx, hy] = isoAt(scale)(0, 0.5, 5);
+    ctx.translate(hx, hy - 4);
+  }
+  if (sp.flip) ctx.scale(-1, 1);
+  ctx.scale(sp.u, sp.u);
+  ctx.drawImage(img, -sp.ax, -sp.ay);
+  ctx.restore();
+  if (pose === 'sleep') sleepCover(ctx, t, scale);
+  return true;
+}
+
 /** (x, y) は座っている面の中心。scale は 1 で幅 30・高さ 66 くらい。t はアニメーションの時刻（ms） */
 export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: AvatarPose, scale: number, t: number) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
+  if (a.character && drawSprite(ctx, a.character, pose, t, scale)) {
+    ctx.restore();
+    return;
+  }
   ctx.lineJoin = 'round';
   // 人ごとにまばたき・ペンの動きの位相をずらす
   const offset = [...(a.hairColor + a.outfitColor)].reduce((n, ch) => n + ch.charCodeAt(0) * 37, 0) % 4000;

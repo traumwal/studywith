@@ -70,10 +70,10 @@ export const DESK_SEATS: Vec[] = [
 
 /** ソファに座る位置。1 人なら真ん中、2 人なら並ぶ */
 export function sofaSeats(count: number): Vec[] {
-  if (count <= 1) return [[30, 62, 8]];
+  if (count <= 1) return [[31, 62, 8]];
   return [
-    [22, 62, 8],
-    [40, 62, 8],
+    [25, 62, 8],
+    [44, 62, 8],
   ];
 }
 
@@ -502,7 +502,7 @@ function drawFront(iso: Iso) {
   box(4, 48, 0, 4, 20, 12, '#3a6ab0');
   box(54, 48, 0, 4, 20, 12, '#3a6ab0');
   box(48, 49, 8, 6, 4, 5, '#f2e8d0');
-  box(46, 53, 8, 6, 4, 6, '#f0643a');
+  box(48, 53, 8, 6, 4, 6, '#f0643a');
   // ローテーブル
   shadow(22, 76, 0, 20, 12);
   box(22, 76, 0, 20, 12, 7, '#8a5a36', { top: '#a8744a' });

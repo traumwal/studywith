@@ -1,4 +1,4 @@
-import type { Avatar, DeskSet, HairStyle, Tone } from './types';
+import type { Avatar, CharacterId, DeskSet, HairStyle, Tone } from './types';
 
 export const DEFAULT_CATEGORIES = [
   '学校課題',
@@ -66,6 +66,16 @@ export const TONES: { id: Tone; label: string; start: string; break: string; sto
   { id: 'casual', label: 'ゆるい', start: '{分野}やるか〜', break: 'ちょっと休憩〜', stop: '{分野} {時間} おわり〜', home: 'ただいま〜', out: 'いってきま〜す', sleep: 'おやすみ〜', wake: 'おはよ〜' },
   { id: 'genki', label: '元気', start: '{分野} スタート！', break: '休憩タイム！', stop: '{分野} {時間} やりきった！', home: 'ただいま！', out: 'いってきます！', sleep: 'おやすみなさい！', wake: 'おはよう！' },
 ];
+
+/** 絵のキャラ（ChatGPT で描いた絵。public/avatars/<id>/ に姿ごとの絵と icon.webp） */
+export const CHARACTERS: { id: CharacterId; label: string }[] = [
+  { id: 'beret', label: 'ベレー帽の子' },
+  { id: 'sleepy', label: '眠たげな子' },
+  { id: 'spirit', label: '森の精霊' },
+];
+
+/** キャラの絵の場所 */
+export const characterImage = (id: CharacterId, name: string) => `${import.meta.env.BASE_URL}avatars/${id}/${name}.webp`;
 
 export const HAIR_STYLES: { id: HairStyle; label: string }[] = [
   { id: 'short', label: 'ショート' },

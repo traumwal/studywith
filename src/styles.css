@@ -235,6 +235,16 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 /* ───── profile ───── */
 .profile-grid { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
 .avatar-preview { image-rendering: pixelated; border-radius: 10px; border: 1px solid var(--line); }
+.character-preview { object-fit: contain; padding: 10px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); }
+.characters { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.character {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px 8px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text);
+  font: inherit; font-size: 0.8rem; cursor: pointer;
+}
+.character img { display: block; width: 56px; height: 56px; object-fit: contain; }
+.character.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); font-weight: 700; }
+.character-diy { display: grid; place-items: center; width: 56px; height: 56px; font-size: 1.6rem; color: var(--muted); }
 .field { display: flex; flex-direction: column; }
 @media (max-width: 560px) {
   .profile-grid { grid-template-columns: 1fr; justify-items: center; }
