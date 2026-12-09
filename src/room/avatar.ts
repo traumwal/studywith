@@ -5,12 +5,13 @@ import type { Avatar, CharacterId } from '../types';
  * 作り込んだアバター（SVG のパスを canvas に描く）。docs/mockups/avatar.js を移したもの。
  * 座標は「座っている面の中心」を原点に、上がマイナス。全体で幅 30・高さ 66 くらい。
  *
- * pose: 'front'（ソファでスマホ・斜め正面） / 'game'（ソファでゲーム・斜め正面）
- *       / 'tea'（食卓でお茶・斜め正面） / 'meal'（食卓でごはん・斜め正面）
+ * pose: 'front'（ソファでごろごろ・斜め正面） / 'game'（ソファでテレビゲーム・斜め正面）
+ *       / 'tea'（食卓でお茶。ごはん中もこの姿・斜め正面）
  *       / 'back'（机で勉強・斜め後ろ） / 'work'（机でパソコン作業・斜め後ろ） / 'sleep'（ベッドで寝ている。原点は枕の真ん中の敷布団の高さ）
+ * 歩く姿（ごろごろ中に家の中を歩き回る）は、歩く絵のあるキャラだけ（drawWalker）
  */
-export type AvatarPose = 'front' | 'game' | 'tea' | 'meal' | 'back' | 'work' | 'sleep';
-type Holding = 'phone' | 'game' | 'tea' | 'meal';
+export type AvatarPose = 'front' | 'game' | 'tea' | 'back' | 'work' | 'sleep';
+type Holding = 'phone' | 'game' | 'tea';
 
 /** お茶をすすっている間（4.2 秒に 1 回、1 秒だけ）は、カップを口もとへ上げて目を閉じる */
 const sipping = (t: number) => t % 4200 < 1000;
@@ -234,29 +235,6 @@ function front(ctx: Ctx, a: Avatar, t: number, holding: Holding) {
     ellipse(ctx, 2.4, my + 1, 2.5, 2.3, S);
     return;
   }
-  if (holding === 'meal') {
-    // 左手にお茶わん、右手のおはしで、ときどき口へ運ぶ
-    const bite = t % 1800 < 450;
-    limb(ctx, [[-8, -27], [-12, -20], [-8, -17.5]], O, 5.6);
-    shape(ctx, 'M -11.5,-21 Q -11.5,-14 -6,-14 Q -0.5,-14 -0.5,-21 Z', '#c9503a');
-    shape(ctx, 'M -9,-15.2 Q -6,-14.4 -3,-15.2', null, tone('#c9503a', -0.2), 0.7);
-    ellipse(ctx, -6, -21.2, 5.5, 1.8, '#ffffff', LINE, 0.8);
-    ellipse(ctx, -8.6, -17.4, 2.5, 2.3, S);
-    const [hx, hy] = bite ? [-1, -33] : [2.5, -21];
-    limb(ctx, [[8, -27], [11, -22], [hx + 1.5, hy + 1]], tone(O, -0.1), 5.6);
-    ctx.strokeStyle = '#8a5a36';
-    ctx.lineWidth = 0.9;
-    ctx.lineCap = 'round';
-    const [cx, cy] = bite ? [hx - 3, hy - 3.5] : [hx - 7, hy + 0.5];
-    for (const d of [0, 1.2]) {
-      ctx.beginPath();
-      ctx.moveTo(hx + 0.5, hy - 0.5 + d);
-      ctx.lineTo(cx, cy + d);
-      ctx.stroke();
-    }
-    ellipse(ctx, hx + 0.5, hy, 2.5, 2.3, S);
-    return;
-  }
   // 腕・横持ちのゲーム機・手（ときどき画面が光り、親指が動く）
   const press = Math.floor(t / 220) % 3 === 0 ? 0.6 : 0;
   limb(ctx, [[8, -27], [10.5, -20], [6.5, -18.5]], tone(O, -0.1), 5.6);
@@ -454,15 +432,16 @@ function sleepCover(ctx: Ctx, t: number, scale: number) {
 }
 
 // ───── 絵のキャラ ─────
-// ChatGPT で描いたキャラの絵（public/avatars/<キャラ>/<pose>.webp、白い背景を抜いたもの）。
+// ChatGPT で描いたキャラの絵、または Blender で作ったブロックのキャラの絵（public/avatars/<キャラ>/<pose>.webp、背景は透明）。
 // (ax, ay) は絵の中の「座っている面の中心」（寝る姿は頭の真ん中）、u は絵の 1px がアバターの単位でいくつか。
 // flip は左右反転（机の姿は机の方を向くように、寝る姿は体が掛け布団の向きに伸びるように）
 type Sprite = { ax: number; ay: number; u: number; flip?: boolean };
 const SEATED = 0.125;
+/** ブロックの子（Blender で描いた絵）。1px = 家の 1/12 単位 */
+const VOXEL = 0.1344;
 const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
   beret: {
     tea: { ax: 126, ay: 384, u: SEATED },
-    meal: { ax: 126, ay: 384, u: SEATED },
     front: { ax: 140, ay: 394, u: SEATED },
     game: { ax: 170, ay: 424, u: SEATED },
     back: { ax: 218, ay: 377, u: SEATED, flip: true },
@@ -471,7 +450,6 @@ const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
   },
   sleepy: {
     tea: { ax: 126, ay: 372, u: SEATED },
-    meal: { ax: 120, ay: 372, u: SEATED },
     front: { ax: 139, ay: 382, u: SEATED },
     game: { ax: 170, ay: 412, u: SEATED },
     back: { ax: 218, ay: 365, u: SEATED, flip: true },
@@ -480,26 +458,97 @@ const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
   },
   spirit: {
     tea: { ax: 144, ay: 376, u: SEATED },
-    meal: { ax: 153, ay: 376, u: SEATED },
     front: { ax: 150, ay: 386, u: SEATED },
     game: { ax: 169, ay: 416, u: SEATED },
     back: { ax: 218, ay: 371, u: SEATED, flip: true },
     work: { ax: 224, ay: 371, u: SEATED, flip: true },
     sleep: { ax: 150, ay: 138, u: 0.09, flip: true },
   },
+  lavender: {
+    tea: { ax: 153, ay: 347.5, u: VOXEL },
+    front: { ax: 163, ay: 348, u: VOXEL },
+    game: { ax: 167, ay: 348.5, u: VOXEL },
+    back: { ax: 172, ay: 337.5, u: VOXEL },
+    work: { ax: 158, ay: 335.5, u: VOXEL },
+    sleep: { ax: 270, ay: 85, u: 0.075 },
+  },
 };
+
+/**
+ * 歩く絵（ごろごろ中に家の中を歩き回る）。f は手前向き（右下へ歩く）、b は奥向き（右上へ歩く）。
+ * 左向きは左右反転して使う。4 コマで 1 歩きぶん、立ち止まっているときは stand。(ax, ay) は足もとの床
+ */
+type WalkSet = { f: Sprite; b: Sprite; standF: Sprite; standB: Sprite };
+const WALKS: Partial<Record<CharacterId, WalkSet>> = {
+  lavender: {
+    f: { ax: 146, ay: 389, u: VOXEL },
+    b: { ax: 147, ay: 389, u: VOXEL },
+    standF: { ax: 147, ay: 385, u: VOXEL },
+    standB: { ax: 147, ay: 385, u: VOXEL },
+  },
+};
+const WALK_FRAMES = 4;
+
+/** 歩く向き。xp は家の x の向き（画面の右下）、yp は y の向き（左下）、xn は左上、yn は右上 */
+export type Facing = 'xp' | 'xn' | 'yp' | 'yn';
+
+/** 歩く絵があるキャラか（無ければ、ごろごろ中はソファにいる） */
+export function canWalk(a: Avatar): boolean {
+  return !!(a.character && WALKS[a.character]);
+}
+
 const images = new Map<string, HTMLImageElement>();
-const POSES: AvatarPose[] = ['back', 'work', 'front', 'game', 'tea', 'meal', 'sleep'];
-/** キャラの絵。初めて出てきたときに 7 枚まとめて読み込み始める（姿が変わったときに待たないように） */
+const WALK_NAMES = ['stand_f', 'stand_b', ...[0, 1, 2, 3].flatMap((i) => [`walk_f${i}`, `walk_b${i}`])];
+
+function request(id: CharacterId, name: string): HTMLImageElement {
+  const key = `${id}/${name}`;
+  let img = images.get(key);
+  if (!img) {
+    img = new Image();
+    img.src = characterImage(id, name);
+    images.set(key, img);
+  }
+  return img;
+}
+
+/** 歩く絵は全部まとめて読み込み始める（向きが変わった瞬間に絵が無くて消えないように） */
+function loadWalkImage(id: CharacterId, name: string): HTMLImageElement | null {
+  if (!images.has(`${id}/${name}`)) WALK_NAMES.forEach((n) => request(id, n));
+  const img = request(id, name);
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+/**
+ * 歩いている（frame は 0〜3）か、立ち止まっている（frame が null）姿を描く。(x, y) は足もとの床。
+ * 手前向き（xp・yp）は f の絵、奥向き（xn・yn）は b の絵。yp と xn は左右反転
+ */
+export function drawWalker(ctx: Ctx, x: number, y: number, a: Avatar, facing: Facing, frame: number | null, scale: number) {
+  const set = a.character ? WALKS[a.character] : undefined;
+  if (!set || !a.character) return;
+  const front = facing === 'xp' || facing === 'yp';
+  const name = frame === null ? `stand_${front ? 'f' : 'b'}` : `walk_${front ? 'f' : 'b'}${frame % WALK_FRAMES}`;
+  const sp = frame === null ? (front ? set.standF : set.standB) : front ? set.f : set.b;
+  const img = loadWalkImage(a.character, name);
+  if (!img) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  if (facing === 'yp' || facing === 'xn') ctx.scale(-1, 1);
+  ctx.scale(sp.u, sp.u);
+  ctx.drawImage(img, -sp.ax, -sp.ay);
+  ctx.restore();
+}
+const POSES: AvatarPose[] = ['back', 'work', 'front', 'game', 'tea', 'sleep'];
+/**
+ * キャラの絵。初めて出てきたときに 6 枚（歩く絵のあるキャラは歩く絵も）まとめて読み込み始める
+ * （姿が変わったときに待たないように）
+ */
 function spriteImage(id: CharacterId, pose: AvatarPose): HTMLImageElement | null {
   if (!images.has(`${id}/${pose}`)) {
-    for (const p of POSES) {
-      const img = new Image();
-      img.src = characterImage(id, p);
-      images.set(`${id}/${p}`, img);
-    }
+    POSES.forEach((p) => request(id, p));
+    if (WALKS[id]) WALK_NAMES.forEach((n) => request(id, n));
   }
-  const img = images.get(`${id}/${pose}`)!;
+  const img = request(id, pose);
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
@@ -539,7 +588,7 @@ export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: A
   // 人ごとにまばたき・ペンの動きの位相をずらす
   const offset = [...(a.hairColor + a.outfitColor)].reduce((n, ch) => n + ch.charCodeAt(0) * 37, 0) % 4000;
   if (pose === 'front') front(ctx, a, t + offset, 'phone');
-  else if (pose === 'game' || pose === 'tea' || pose === 'meal') front(ctx, a, t + offset, pose);
+  else if (pose === 'game' || pose === 'tea') front(ctx, a, t + offset, pose);
   else if (pose === 'sleep') sleep(ctx, a, t + offset, scale);
   else back(ctx, a, t + offset, pose === 'work');
   ctx.restore();

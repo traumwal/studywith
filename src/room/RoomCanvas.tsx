@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { categoryColor } from '../lib/color';
 import type { Avatar, PresenceStatus } from '../types';
-import { drawCharacter, type AvatarPose } from './avatar';
+import { canWalk, drawCharacter, drawWalker, type AvatarPose, type Facing } from './avatar';
 import { drawComments, type CommentScheduler } from './comments';
 import { buildSkyStrip, drawMoon, paintSkyCanvas, SKY_SPEED } from './sky';
 import { dayPhase, deskSetOf, effectiveStatus, shortDuration, studiedSec, type Seat } from './draw';
@@ -23,6 +23,7 @@ import {
   type HouseLook,
   type Light,
 } from './forest';
+import { wanderAt } from './wander';
 
 const FPS = 12;
 /** 家と、画面の端・上下の UI の板とのすき間（CSS ピクセル） */
@@ -48,15 +49,18 @@ interface Occupant {
   seat: Seat;
   avatar: Avatar;
   status: PresenceStatus;
-  place: 'desk' | 'sofa' | 'dining' | 'bed' | 'bath';
+  place: 'desk' | 'sofa' | 'dining' | 'bed' | 'bath' | 'walk';
   at: [number, number, number];
   pose: AvatarPose;
+  /** 歩いている人の向きとコマ（frame が null なら立ち止まっている） */
+  walk?: { facing: Facing; frame: number | null };
 }
 
 /**
  * 状態から居場所を決める（仕様 10.3）。
- * 勉強中 → 勉強部屋の自分の机（席の順番で机が決まる） / ごろごろ → ソファでスマホ / ゲーム中 → ソファでゲーム
- * （ソファは 2 人なら並ぶ） / 休憩中 → 食卓でお茶 / ごはん中 → 食卓でごはん（食卓は 2 人なら奥の椅子に並ぶ）
+ * 勉強中 → 勉強部屋の自分の机（席の順番で机が決まる） / ごろごろ → ソファでくつろぐ（歩く絵のあるキャラは、
+ * ときどき家の中を歩き回る。wander.ts） / ゲーム中 → ソファでテレビゲーム
+ * （ソファは 2 人なら並ぶ） / 休憩中・ごはん中 → 食卓でお茶（食卓は 2 人なら奥の椅子に並ぶ）
  * / おやすみ中 → 寝室のベッド（2 人なら枕を並べる） / 作業中 → 自分の机でパソコン / お風呂中 → お風呂の扉の前に吹き出しだけ（姿は出さない）。
  * 外出中（オフライン）は家には出さない。
  */
@@ -76,12 +80,21 @@ export function placeOccupants(seats: Seat[], now: number): Occupant[] {
     else if (status === 'bathing') bath.push({ ...o, pose: 'front' });
     else if (status === 'away') sofa.push({ ...o, pose: 'front' });
     else if (status === 'break') dining.push({ ...o, pose: 'tea' });
-    else if (status === 'eating') dining.push({ ...o, pose: 'meal' });
+    else if (status === 'eating') dining.push({ ...o, pose: 'tea' });
     else if (status === 'gaming') sofa.push({ ...o, pose: 'game' });
     else if (status === 'sleeping') bed.push({ ...o, pose: 'sleep' });
   });
   const spots = sofaSeats(sofa.length);
-  sofa.forEach((o, i) => list.push({ ...o, place: 'sofa', at: spots[i] }));
+  sofa.forEach((o, i) => {
+    if (o.status === 'away' && canWalk(o.avatar)) {
+      const w = wanderAt(o.seat.uid, now, spots[i][0]);
+      if (w.mode !== 'sit') {
+        list.push({ ...o, place: 'walk', at: w.at, walk: { facing: w.facing, frame: w.frame } });
+        return;
+      }
+    }
+    list.push({ ...o, place: 'sofa', at: spots[i] });
+  });
   const chairs = diningSeats(dining.length);
   dining.forEach((o, i) => list.push({ ...o, place: 'dining', at: chairs[i] }));
   const doors = bathSpots(bath.length);
@@ -308,8 +321,9 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
       // 家：時間帯・大きさ・机の見た目が変わったときだけ描き直す
       const occupants = placeOccupants(list, nowMs);
       const bathing = occupants.some((o) => o.place === 'bath');
-      const look: HouseLook = { phase, desks: deskLooks(list, nowMs), bath: bathing };
-      const key = `${phase}|${cw}x${ch}|${k}|${JSON.stringify(look.desks)}|${bathing}`;
+      const tv = occupants.some((o) => o.status === 'gaming');
+      const look: HouseLook = { phase, desks: deskLooks(list, nowMs), bath: bathing, tv };
+      const key = `${phase}|${cw}x${ch}|${k}|${JSON.stringify(look.desks)}|${bathing}|${tv}`;
       if (layers?.key !== key) layers = { key, ...renderLayers(cw, ch, k, ox, oy, look) };
 
       const iso = new Iso(ctx, ox, oy, phase === 'night');
@@ -322,12 +336,25 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
         }
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       };
+      /** 歩いている人は、ソファと食卓の人の後・手前の家具の前に、奥の人から描く */
+      const drawWalkers = () => {
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        occupants
+          .filter((o) => o.place === 'walk' && o.walk)
+          .sort((a, b) => a.at[0] + a.at[1] - (b.at[0] + b.at[1]))
+          .forEach((o) => {
+            const [sx, sy] = iso.P(...o.at);
+            drawWalker(ctx, sx, sy, o.avatar, o.walk!.facing, o.walk!.frame, AVATAR_SCALE);
+          });
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+      };
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cw, ch);
       ctx.drawImage(layers.back, ...layers.at);
       drawAvatars('desk', 'bed');
       ctx.drawImage(layers.mid, ...layers.at);
       drawAvatars('sofa', 'dining');
+      drawWalkers();
       ctx.drawImage(layers.front, ...layers.at);
       ctx.setTransform(k, 0, 0, k, 0, 0);
       drawAnimated(iso, layers.bulbs, t);
