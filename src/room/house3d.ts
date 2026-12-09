@@ -112,15 +112,11 @@ class Builder {
   }
 }
 
+/** 2 階の個室の札（「〇〇の部屋」。席の順番で決まる。共有の場所の札は見にくいので出さない） */
 interface RoomLabel {
-  text: string;
   floor: 1 | 2;
+  room: number;
   pos: THREE.Vector3;
-  dim?: boolean;
-  /** この場所に人がいるときは札を出さない（名前の札と重ならないように） */
-  spot?: string;
-  /** 2 階の個室の番号（札は「〇〇の部屋」。席の順番で決まる） */
-  room?: number;
 }
 
 interface DeskParts {
@@ -296,12 +292,8 @@ export class HouseScene {
 
     this.catBody = this.buildHouse();
     this.labels = [
-      { text: 'リビング', floor: 1, spot: 'sofa', pos: new THREE.Vector3(4.2, 0.4, 9.6) },
-      { text: 'ダイニング', floor: 1, spot: 'dining', pos: new THREE.Vector3(12.3, 0.4, 10.6) },
-      { text: 'キッチン', floor: 1, dim: true, pos: new THREE.Vector3(18.5, 1.1, 1.6) },
-      { text: 'あき部屋', floor: 2, room: 0, pos: new THREE.Vector3(3.0, FLOOR2 + 0.1, 6.6) },
-      { text: 'あき部屋', floor: 2, room: 1, pos: new THREE.Vector3(18.6, FLOOR2 + 0.1, 6.6) },
-      { text: 'バルコニー', floor: 2, pos: new THREE.Vector3(18.6, FLOOR2 + 1.6, 11.6) },
+      { floor: 2, room: 0, pos: new THREE.Vector3(3.0, FLOOR2 + 0.1, 6.6) },
+      { floor: 2, room: 1, pos: new THREE.Vector3(18.6, FLOOR2 + 0.1, 6.6) },
     ];
     this.fitBox = this.measure(this.house);
     this.setPhase('day');
