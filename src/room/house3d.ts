@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 /**
  * 3D の家（大きな木に寄りそう木造 2 階建てのシェアハウス）。
  * 「3Dドット絵の部屋.html」の試作を、段階 4（完成形）・フロア全体・ドット感なしで固定して移したもの。
- * 2 階は個室が 2 つ（左：1 人目の部屋、右：2 人目の部屋。札は「〇〇の部屋」。どちらもベッドと机）、1 階はリビング・ダイニング・キッチン・玄関（お風呂の扉）。
+ * 2 階は個室が 2 つ（左：1 人目の部屋、右：2 人目の部屋。どちらもベッドと机）、1 階はリビング・ダイニング・キッチン・玄関（お風呂の扉）。
  * 座標：家の床は x 0..22, z 0..14。1 階の床の上面が y = 0、2 階の床の上面が y = FLOOR2。
  */
 
@@ -112,13 +112,6 @@ class Builder {
   }
 }
 
-/** 2 階の個室の札（「〇〇の部屋」。席の順番で決まる。共有の場所の札は見にくいので出さない） */
-interface RoomLabel {
-  floor: 1 | 2;
-  room: number;
-  pos: THREE.Vector3;
-}
-
 interface DeskParts {
   top: THREE.MeshLambertMaterial;
   chair: THREE.MeshLambertMaterial;
@@ -180,7 +173,6 @@ export class HouseScene {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 300);
   readonly controls: OrbitControls;
-  readonly labels: RoomLabel[];
   /** お風呂の扉の上（吹き出しと湯気の位置） */
   readonly bathAnchor = new THREE.Vector3(BATH_DOOR_3D[0] + 0.3, 2.35, BATH_DOOR_3D[2]);
 
@@ -291,10 +283,6 @@ export class HouseScene {
     this.scrMat = new THREE.MeshBasicMaterial({ map: scrTex });
 
     this.catBody = this.buildHouse();
-    this.labels = [
-      { floor: 2, room: 0, pos: new THREE.Vector3(3.0, FLOOR2 + 0.1, 6.6) },
-      { floor: 2, room: 1, pos: new THREE.Vector3(18.6, FLOOR2 + 0.1, 6.6) },
-    ];
     this.fitBox = this.measure(this.house);
     this.setPhase('day');
   }

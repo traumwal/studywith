@@ -4,7 +4,7 @@ import { drawCharacter, type AvatarPose } from './avatar';
 import { drawComments, type CommentScheduler } from './comments';
 import { dayPhase, deskSetOf, effectiveStatus, type Seat } from './draw';
 import type { DeskState, Figure, HouseScene, Vec3 } from './house3d';
-import { bubble, bubbleAligns, bubbleOf, FONT, nameTag } from './labels';
+import { bubble, bubbleAligns, bubbleOf, nameTag } from './labels';
 import { RoomCanvas } from './RoomCanvas';
 
 /** アニメーション（キャラの絵・猫・明かり）は 12fps。回している間だけは毎フレーム描く（仕様 7. パフォーマンス） */
@@ -100,35 +100,6 @@ function drawFigure(canvas: HTMLCanvasElement, o: Occupant, t: number) {
   if (o.flip) g.scale(-1, 1);
   g.scale(SPRITE_PX / AVATAR_SCALE, SPRITE_PX / AVATAR_SCALE);
   drawCharacter(g, 0, 0, o.avatar, o.pose, AVATAR_SCALE, t, false);
-}
-
-/** 部屋の名前の札（試作のラベルと同じ、暗い半透明の丸い札に階の数字） */
-function roomLabel(ctx: CanvasRenderingContext2D, x: number, y: number, floor: number, text: string, k: number, alpha: number) {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.font = `${4.4 * k}px ${FONT}`;
-  const tw = ctx.measureText(text).width;
-  ctx.font = `${3.4 * k}px ${FONT}`;
-  const fw = ctx.measureText(`${floor}F`).width;
-  const h = 8 * k;
-  const w = tw + fw + 8.5 * k;
-  const bx = x - w / 2;
-  const by = y - h * 1.3;
-  ctx.fillStyle = 'rgba(20,17,14,0.62)';
-  ctx.strokeStyle = 'rgba(255,226,178,0.28)';
-  ctx.lineWidth = Math.max(1, k * 0.3);
-  ctx.beginPath();
-  ctx.roundRect(bx, by, w, h, h / 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#c9b896';
-  ctx.fillText(`${floor}F`, bx + 3.4 * k, by + h / 2 + 0.2 * k);
-  ctx.font = `${4.4 * k}px ${FONT}`;
-  ctx.fillStyle = '#f3e9d7';
-  ctx.fillText(text, bx + 3.4 * k + fw + 1.7 * k, by + h / 2 + 0.2 * k);
-  ctx.restore();
 }
 
 function drawZzz(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, k: number) {
@@ -257,19 +228,13 @@ export function House3DCanvas(props: Props) {
           h3.syncFigures(figures, true);
         };
 
-        /** 家の上に重ねる文字：コメント・部屋の名前・吹き出し・名前・Zzz・湯気 */
+        /** 家の上に重ねる文字：コメント・吹き出し・名前・Zzz・湯気 */
         const drawOverlay = (nowMs: number, t: number) => {
           const dpr = window.devicePixelRatio || 1;
           const { w, h } = size;
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, overlay.width, overlay.height);
           const kk = dpr * Math.max(1.9, Math.min(2.4, w / 420));
-          for (const l of h3.labels) {
-            const at = h3.project(l.pos, w, h);
-            // 個室の札は「〇〇の部屋」（その席の人がいなければ「あき部屋」）
-            const owner = seatsRef.current[l.room]?.presence?.displayName;
-            if (at) roomLabel(ctx, at[0] * dpr, at[1] * dpr, l.floor, owner ? `${owner}の部屋` : 'あき部屋', kk * 0.82, 0.8);
-          }
           const anchors = occupants.map((o) => {
             const head: Vec3 =
               o.place === 'bath'
