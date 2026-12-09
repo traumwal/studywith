@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { categoryColor } from '../lib/color';
 import type { Avatar, PresenceStatus } from '../types';
 import { drawCharacter, type AvatarPose } from './avatar';
 import { drawComments, type CommentScheduler } from './comments';
 import { buildSkyStrip, drawMoon, paintSkyCanvas, SKY_SPEED } from './sky';
-import { dayPhase, deskSetOf, effectiveStatus, shortDuration, studiedSec, type Seat } from './draw';
+import { dayPhase, deskSetOf, effectiveStatus, type Seat } from './draw';
+import { bubble, bubbleAligns, bubbleOf, nameTag } from './labels';
 import {
   DEFAULT_DESKS,
   DESK_SEATS,
@@ -31,8 +31,6 @@ const MARGIN = 12;
 const AVATAR_SCALE = 0.62;
 /** 吹き出しと名前の看板は家より少し大きく描く */
 const LABEL_SCALE = 1.15;
-const ME_COLOR = '#f0643a';
-const FONT = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", sans-serif';
 
 interface Props {
   seats: Seat[];
@@ -102,17 +100,6 @@ function deskLooks(seats: Seat[], now: number): [DeskLook, DeskLook] {
   }) as [DeskLook, DeskLook];
 }
 
-type BubbleAlign = 'center' | 'left' | 'right';
-
-/** 同じ場所（机どうし・ソファ）に 2 人いたら、左の人の吹き出しは左へ、右の人は右へ伸ばす */
-function bubbleAligns(occupants: Occupant[]): BubbleAlign[] {
-  return occupants.map((o) => {
-    const others = occupants.filter((x) => x !== o && x.place === o.place);
-    if (others.length === 0) return 'center';
-    return others.every((x) => x.at[0] > o.at[0]) ? 'left' : 'right';
-  });
-}
-
 interface Layers {
   key: string;
   /** 家の奥・途中・手前の 3 枚。家のまわりだけの大きさ（at の位置に写す） */
@@ -166,63 +153,6 @@ function glowAt(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, 
   gr.addColorStop(1, `rgba(${rgb},0)`);
   ctx.fillStyle = gr;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
-
-/**
- * 頭上の吹き出し（分野の色の四角 ＋ 文字）。画面の解像度でくっきり描く。
- * align は吹き出しを伸ばす向き（同じ場所に 2 人いるとき、左の人は左へ・右の人は右へ伸ばして重ならないようにする）
- */
-function bubble(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, dot: string, k: number, align: BubbleAlign) {
-  ctx.font = `bold ${5.5 * k}px ${FONT}`;
-  const w = ctx.measureText(text).width + 12 * k;
-  const h = 10 * k;
-  const bx = Math.round(alignedLeft(x, w, k, align));
-  const by = Math.round(y - h - 3 * k);
-  ctx.fillStyle = 'rgba(20,40,100,0.2)';
-  ctx.fillRect(bx + k, by + k, w, h);
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(bx, by, w, h);
-  ctx.fillRect(x - k, by + h, 2 * k, 2 * k);
-  ctx.fillStyle = dot;
-  ctx.fillRect(bx + 3 * k, by + h / 2 - 1.5 * k, 3 * k, 3 * k);
-  ctx.fillStyle = '#1f3a78';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(text, bx + 8 * k, by + h / 2 + 0.5 * k);
-}
-
-/** 幅 w の札を、x を基準に align の向きへ伸ばしたときの左端（左右に伸ばすときは x から 4 だけはみ出す） */
-function alignedLeft(x: number, w: number, k: number, align: BubbleAlign) {
-  if (align === 'center') return x - w / 2;
-  return align === 'left' ? x - w + 4 * k : x - 4 * k;
-}
-
-/** 名前の看板。自分は朱色。同じ場所に 2 人いるときは吹き出しと同じ向きへ伸ばす */
-function nameTag(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, me: boolean, k: number, align: BubbleAlign) {
-  ctx.font = `bold ${4.5 * k}px ${FONT}`;
-  const w = ctx.measureText(text).width + 6 * k;
-  const h = 7 * k;
-  const bx = Math.round(alignedLeft(x, w, k, align));
-  ctx.fillStyle = me ? ME_COLOR : '#e2cca2';
-  ctx.fillRect(bx, y, w, h);
-  ctx.fillStyle = me ? '#fff' : '#4a3420';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  ctx.fillText(text, bx + w / 2, y + h / 2 + 0.3 * k);
-}
-
-function bubbleOf(o: Occupant, now: number): [string, string] {
-  const p = o.seat.presence!;
-  if (o.status === 'studying') return [`${p.category ?? '勉強'} ${shortDuration(studiedSec(p, now))}`, categoryColor(p.category ?? '')];
-  if (o.status === 'break') return [`休憩中 ${shortDuration(studiedSec(p, now))}`, '#d9a43a'];
-  // 一時的なことは、始めてからの時間も出す（長すぎれば、そのままにしているのが分かる）
-  const since = p.activitySince ? ` ${shortDuration(Math.max(0, now - p.activitySince) / 1000)}` : '';
-  if (o.status === 'eating') return [`ごはん中${since}`, '#e8834a'];
-  if (o.status === 'bathing') return [`お風呂中${since}`, '#4a8ad0'];
-  if (o.status === 'gaming') return [`ゲーム中${since}`, '#3aa8c8'];
-  if (o.status === 'working') return [`作業中${since}`, '#6a7a8a'];
-  if (o.status === 'sleeping') return ['おやすみ中', '#5a6ab8'];
-  return ['ごろごろ中', '#9a7ad6'];
 }
 
 /**
@@ -357,12 +287,12 @@ export function RoomCanvas({ seats, comments, insetTop, insetBottom }: Props) {
         drawComments(ctx, commentsRef.current, cw / kk, nowMs, kk);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
-      const aligns = bubbleAligns(occupants);
+      const aligns = bubbleAligns(occupants.map((o) => ({ place: o.place, x: o.at[0] })));
       occupants.forEach((o, i) => {
         const off = LABEL_OFFSET[o.place];
         const [bx, by] = iso.P(o.at[0] + off.bubble[0], o.at[1] + off.bubble[1], o.at[2] + off.bubble[2]);
         const [nx, ny] = iso.P(o.at[0] + off.name[0], o.at[1] + off.name[1], o.at[2] + off.name[2]);
-        const [text, dot] = bubbleOf(o, nowMs);
+        const [text, dot] = bubbleOf(o.seat.presence!, o.status, nowMs);
         bubble(ctx, bx * k, by * k, text, dot, kk, aligns[i]);
         nameTag(ctx, nx * k, ny * k, o.seat.presence!.displayName, o.seat.isMe, kk, o.place === 'desk' ? 'center' : aligns[i]);
       });

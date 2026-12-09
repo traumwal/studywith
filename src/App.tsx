@@ -17,7 +17,7 @@ import { newProfile } from './lib/profile';
 import { autoMessageText, stampsOf, toneOf, type AutoKind } from './lib/messages';
 import { saveSession } from './lib/record';
 import { formatDuration } from './lib/time';
-import { RoomCanvas } from './room/RoomCanvas';
+import { House3DCanvas } from './room/House3DCanvas';
 import type { AuthUser, Room, UserProfile } from './types';
 
 const PENDING_JOIN_KEY = 'studyroom:v1:pendingJoin';
@@ -261,7 +261,7 @@ function Main({
 
   return (
     <div className="house" style={{ '--hud-top': `${insets.top}px`, '--hud-bottom': `${insets.bottom}px` } as CSSProperties}>
-      <RoomCanvas seats={house.seats} comments={house.scheduler} insetTop={insets.top} insetBottom={insets.bottom} />
+      <House3DCanvas seats={house.seats} comments={house.scheduler} insetTop={insets.top} insetBottom={insets.bottom} />
 
       <div className="hud-top" ref={topRef}>
         <button

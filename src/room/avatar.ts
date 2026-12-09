@@ -378,9 +378,9 @@ function poly(ctx: Ctx, pts: [number, number][], fill: string, line: string | nu
  * ベッドで寝ている。原点は枕の真ん中・敷布団の上の高さ。頭は枕の上、体は掛け布団の中（y の向きに伸びる）。
  * 掛け布団は息に合わせてゆっくりふくらみ、頭の上に Zzz が浮かぶ
  */
-function sleep(ctx: Ctx, a: Avatar, t: number, scale: number) {
+function sleep(ctx: Ctx, a: Avatar, t: number, scale: number, cover: boolean) {
   sleepHead(ctx, a, scale);
-  sleepCover(ctx, t, scale);
+  if (cover) sleepCover(ctx, t, scale);
 }
 
 function sleepHead(ctx: Ctx, a: Avatar, scale: number) {
@@ -507,7 +507,7 @@ function spriteImage(id: CharacterId, pose: AvatarPose): HTMLImageElement | null
  * 絵のキャラを描く。知らないキャラ（新しいキャラを古いアプリで見たとき）は false で、髪型と色のアバターを描く。
  * 絵がまだ読み込み中のときは何も描かない（髪型と色のアバターが一瞬見えないように）
  */
-function drawSprite(ctx: Ctx, id: CharacterId, pose: AvatarPose, t: number, scale: number): boolean {
+function drawSprite(ctx: Ctx, id: CharacterId, pose: AvatarPose, t: number, scale: number, cover: boolean): boolean {
   const sp = SPRITES[id]?.[pose];
   if (!sp) return false;
   const img = spriteImage(id, pose);
@@ -522,16 +522,19 @@ function drawSprite(ctx: Ctx, id: CharacterId, pose: AvatarPose, t: number, scal
   ctx.scale(sp.u, sp.u);
   ctx.drawImage(img, -sp.ax, -sp.ay);
   ctx.restore();
-  if (pose === 'sleep') sleepCover(ctx, t, scale);
+  if (pose === 'sleep' && cover) sleepCover(ctx, t, scale);
   return true;
 }
 
-/** (x, y) は座っている面の中心。scale は 1 で幅 30・高さ 66 くらい。t はアニメーションの時刻（ms） */
-export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: AvatarPose, scale: number, t: number) {
+/**
+ * (x, y) は座っている面の中心。scale は 1 で幅 30・高さ 66 くらい。t はアニメーションの時刻（ms）。
+ * cover は寝る姿の掛け布団と Zzz（3D の家では布団を家の側で作るので描かない）
+ */
+export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: AvatarPose, scale: number, t: number, cover = true) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  if (a.character && drawSprite(ctx, a.character, pose, t, scale)) {
+  if (a.character && drawSprite(ctx, a.character, pose, t, scale, cover)) {
     ctx.restore();
     return;
   }
@@ -540,7 +543,7 @@ export function drawCharacter(ctx: Ctx, x: number, y: number, a: Avatar, pose: A
   const offset = [...(a.hairColor + a.outfitColor)].reduce((n, ch) => n + ch.charCodeAt(0) * 37, 0) % 4000;
   if (pose === 'front') front(ctx, a, t + offset, 'phone');
   else if (pose === 'game' || pose === 'tea' || pose === 'meal') front(ctx, a, t + offset, pose);
-  else if (pose === 'sleep') sleep(ctx, a, t + offset, scale);
+  else if (pose === 'sleep') sleep(ctx, a, t + offset, scale, cover);
   else back(ctx, a, t + offset, pose === 'work');
   ctx.restore();
 }
