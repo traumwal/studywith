@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 /**
  * 3D の家（大きな木に寄りそう木造 2 階建てのシェアハウス）。
  * 「3Dドット絵の部屋.html」の試作を、段階 4（完成形）・フロア全体・ドット感なしで固定して移したもの。
- * 2 階は個室が 2 つ（左：席 1 の部屋、右：席 2 の部屋。どちらもベッドと机）、1 階はリビング・ダイニング・キッチン・玄関（お風呂の扉）。
+ * 2 階は個室が 2 つ（左：1 人目の部屋、右：2 人目の部屋。札は「〇〇の部屋」。どちらもベッドと机）、1 階はリビング・ダイニング・キッチン・玄関（お風呂の扉）。
  * 座標：家の床は x 0..22, z 0..14。1 階の床の上面が y = 0、2 階の床の上面が y = FLOOR2。
  */
 
@@ -119,6 +119,8 @@ interface RoomLabel {
   dim?: boolean;
   /** この場所に人がいるときは札を出さない（名前の札と重ならないように） */
   spot?: string;
+  /** 2 階の個室の番号（札は「〇〇の部屋」。席の順番で決まる） */
+  room?: number;
 }
 
 interface DeskParts {
@@ -297,8 +299,8 @@ export class HouseScene {
       { text: 'リビング', floor: 1, spot: 'sofa', pos: new THREE.Vector3(4.2, 0.4, 9.6) },
       { text: 'ダイニング', floor: 1, spot: 'dining', pos: new THREE.Vector3(12.3, 0.4, 10.6) },
       { text: 'キッチン', floor: 1, dim: true, pos: new THREE.Vector3(18.5, 1.1, 1.6) },
-      { text: '寝室', floor: 2, spot: 'room0', pos: new THREE.Vector3(3.4, FLOOR2 + 0.4, 2.6) },
-      { text: '勉強部屋', floor: 2, spot: 'room1', pos: new THREE.Vector3(18.4, FLOOR2 + 0.4, 3.4) },
+      { text: 'あき部屋', floor: 2, room: 0, pos: new THREE.Vector3(3.0, FLOOR2 + 0.1, 6.6) },
+      { text: 'あき部屋', floor: 2, room: 1, pos: new THREE.Vector3(18.6, FLOOR2 + 0.1, 6.6) },
       { text: 'バルコニー', floor: 2, pos: new THREE.Vector3(18.6, FLOOR2 + 1.6, 11.6) },
     ];
     this.fitBox = this.measure(this.house);

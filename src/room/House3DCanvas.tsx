@@ -268,7 +268,10 @@ export function House3DCanvas(props: Props) {
           for (const l of h3.labels) {
             if (l.spot && busy.has(l.spot)) continue;
             const at = h3.project(l.pos, w, h);
-            if (at) roomLabel(ctx, at[0] * dpr, at[1] * dpr, l.floor, l.text, kk * 0.82, l.dim ? 0.35 : 0.8);
+            // 個室の札は「〇〇の部屋」（その席の人がいなければ「あき部屋」）
+            const owner = l.room === undefined ? undefined : seatsRef.current[l.room]?.presence?.displayName;
+            const text = l.room === undefined ? l.text : owner ? `${owner}の部屋` : 'あき部屋';
+            if (at) roomLabel(ctx, at[0] * dpr, at[1] * dpr, l.floor, text, kk * 0.82, l.dim ? 0.35 : 0.8);
           }
           const anchors = occupants.map((o) => {
             const head: Vec3 =
