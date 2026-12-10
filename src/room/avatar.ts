@@ -450,14 +450,6 @@ const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
     work: { ax: 224, ay: 377, u: SEATED, flip: true },
     sleep: { ax: 150, ay: 124, u: 0.09, flip: true },
   },
-  sleepy: {
-    tea: { ax: 126, ay: 372, u: SEATED },
-    front: { ax: 139, ay: 382, u: SEATED },
-    game: { ax: 170, ay: 412, u: SEATED },
-    back: { ax: 218, ay: 365, u: SEATED, flip: true },
-    work: { ax: 224, ay: 366, u: SEATED, flip: true },
-    sleep: { ax: 133, ay: 128, u: 0.09, flip: true },
-  },
   spirit: {
     tea: { ax: 144, ay: 376, u: SEATED },
     front: { ax: 150, ay: 386, u: SEATED },

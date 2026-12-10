@@ -70,7 +70,6 @@ export const TONES: { id: Tone; label: string; start: string; break: string; sto
 /** 絵のキャラ（ChatGPT で描いた絵。public/avatars/<id>/ に姿ごとの絵と icon.webp） */
 export const CHARACTERS: { id: CharacterId; label: string }[] = [
   { id: 'beret', label: 'ベレー帽の子' },
-  { id: 'sleepy', label: '眠たげな子' },
   { id: 'spirit', label: '森の精霊' },
   { id: 'lavender', label: 'ブロックの子' },
   { id: 'sweater', label: 'セーターの子' },
