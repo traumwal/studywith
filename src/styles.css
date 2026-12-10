@@ -114,6 +114,11 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 /* 空：ドットの解像度の canvas を拡大して置き、雲の流れは transform でずらす（RoomCanvas） */
 .house-canvas-wrap { overflow: hidden; }
 .house-sky { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; will-change: transform; }
+/* 3D の家（House3DCanvas）：ドラッグで回転・ピンチでズーム。文字の canvas は上に重ねるだけ */
+.house3d { background: #6f94dc; }
+.house3d-gl { touch-action: none; cursor: grab; }
+.house3d-gl:active { cursor: grabbing; }
+.house3d-overlay { pointer-events: none; }
 
 .glass {
   background: rgba(20, 22, 40, 0.58); color: #fff; border: 1px solid rgba(255, 255, 255, 0.14);
