@@ -432,23 +432,22 @@ function sleepCover(ctx: Ctx, t: number, scale: number) {
 }
 
 // ───── 絵のキャラ ─────
-// ChatGPT で描いたキャラの絵、または Blender で作ったブロックのキャラの絵（public/avatars/<キャラ>/<pose>.webp、背景は透明）。
+// Blender で作ったボクセルのキャラの絵（public/avatars/<キャラ>/<pose>.webp、背景は透明。作り方は tools/voxel-avatar）。
 // (ax, ay) は絵の中の「座っている面の中心」（寝る姿は頭の真ん中）、u は絵の 1px がアバターの単位でいくつか。
 // flip は左右反転（机の姿は机の方を向くように、寝る姿は体が掛け布団の向きに伸びるように）
 type Sprite = { ax: number; ay: number; u: number; flip?: boolean };
-const SEATED = 0.125;
 /** ブロックの子（Blender で描いた絵）。1px = 家の 1/12 単位 */
 const VOXEL = 0.1344;
-/** セーターの子・森の精霊（同じ骨組み）は、そのままだと少し小さく見えるので 15% 大きく描く */
+/** セーターの子・森の精霊・ベレー帽の子（同じ骨組み）は、そのままだと少し小さく見えるので 15% 大きく描く */
 const SWEATER = VOXEL / 1.15;
 const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
   beret: {
-    tea: { ax: 126, ay: 384, u: SEATED },
-    front: { ax: 140, ay: 394, u: SEATED },
-    game: { ax: 170, ay: 424, u: SEATED },
-    back: { ax: 218, ay: 377, u: SEATED, flip: true },
-    work: { ax: 224, ay: 377, u: SEATED, flip: true },
-    sleep: { ax: 150, ay: 124, u: 0.09, flip: true },
+    tea: { ax: 136, ay: 325, u: SWEATER },
+    front: { ax: 128, ay: 314, u: SWEATER },
+    game: { ax: 143, ay: 326, u: SWEATER },
+    back: { ax: 185, ay: 321, u: SWEATER },
+    work: { ax: 171, ay: 318, u: SWEATER },
+    sleep: { ax: 199, ay: 78, u: 0.065 },
   },
   spirit: {
     tea: { ax: 183, ay: 315, u: SWEATER },
@@ -487,6 +486,12 @@ const WALKS: Partial<Record<CharacterId, WalkSet>> = {
     b: { ax: 147, ay: 389, u: VOXEL },
     standF: { ax: 147, ay: 385, u: VOXEL },
     standB: { ax: 147, ay: 385, u: VOXEL },
+  },
+  beret: {
+    f: { ax: 124, ay: 410, u: SWEATER },
+    b: { ax: 157, ay: 427, u: SWEATER },
+    standF: { ax: 124, ay: 410, u: SWEATER },
+    standB: { ax: 157, ay: 427, u: SWEATER },
   },
   spirit: {
     f: { ax: 167, ay: 431, u: SWEATER },

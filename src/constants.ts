@@ -67,7 +67,7 @@ export const TONES: { id: Tone; label: string; start: string; break: string; sto
   { id: 'genki', label: '元気', start: '{分野} スタート！', break: '休憩タイム！', stop: '{分野} {時間} やりきった！', home: 'ただいま！', out: 'いってきます！', sleep: 'おやすみなさい！', wake: 'おはよう！' },
 ];
 
-/** 絵のキャラ（ChatGPT で描いた絵。public/avatars/<id>/ に姿ごとの絵と icon.webp） */
+/** 絵のキャラ（Blender で作ったボクセルの絵。public/avatars/<id>/ に姿ごとの絵・歩く絵と icon.webp） */
 export const CHARACTERS: { id: CharacterId; label: string }[] = [
   { id: 'beret', label: 'ベレー帽の子' },
   { id: 'spirit', label: '森の精霊' },
