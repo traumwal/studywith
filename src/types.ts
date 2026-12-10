@@ -1,7 +1,7 @@
 export type HairStyle = 'short' | 'long' | 'bun' | 'spiky';
 
 /** 絵のキャラ（public/avatars/<id>/）。選んでいないときは髪型と色で作るアバター */
-export type CharacterId = 'beret' | 'sleepy' | 'spirit';
+export type CharacterId = 'beret' | 'sleepy' | 'spirit' | 'lavender';
 
 export type DeskSetId = 'ash' | 'walnut' | 'white' | 'oak' | 'mortar';
 

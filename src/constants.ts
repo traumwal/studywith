@@ -72,6 +72,7 @@ export const CHARACTERS: { id: CharacterId; label: string }[] = [
   { id: 'beret', label: 'ベレー帽の子' },
   { id: 'sleepy', label: '眠たげな子' },
   { id: 'spirit', label: '森の精霊' },
+  { id: 'lavender', label: 'ブロックの子' },
 ];
 
 /** キャラの絵の場所 */

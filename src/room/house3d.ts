@@ -189,6 +189,8 @@ export class HouseScene {
   private matCache = new Map<Color, THREE.MeshLambertMaterial>();
   private owned: { dispose(): void }[] = [];
   private house = new THREE.Group();
+  /** リビングのテレビ（ゲーム中だけ点く） */
+  private tv!: THREE.Mesh;
 
   private hemi = new THREE.HemisphereLight(0xfff4e0, 0x8a6a4a, 0.95);
   private sun = new THREE.DirectionalLight(0xfff1d6, 0.95);
@@ -677,7 +679,8 @@ export class HouseScene {
     b1.add(woodDark, 3.05, 0.3, 9.95, 0.14, 0.5, 0.14);
     b1.add(woodDark, 4.75, 0.3, 9.95, 0.14, 0.5, 0.14);
     floor1.add(b1.build().group);
-    const tv = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.7), this.scrMat);
+    const tv = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.7), this.scrOffMat);
+    this.tv = tv;
     tv.position.set(7.53, 1.85, 9.5);
     tv.rotation.y = -Math.PI / 2;
     floor1.add(tv);
@@ -1073,6 +1076,11 @@ export class HouseScene {
   }
 
   /** 寝ている人の部屋のベッドの掛け布団をふくらませる */
+  /** ゲーム中はテレビが点く */
+  setTv(on: boolean) {
+    this.tv.material = on ? this.scrMat : this.scrOffMat;
+  }
+
   setSleepers(sleeping: boolean[]) {
     this.blankets.forEach((b, i) => (b.visible = !!sleeping[i]));
   }

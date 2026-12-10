@@ -52,6 +52,8 @@ export interface HouseLook {
   desks: [DeskLook, DeskLook];
   /** 誰かがお風呂に入っている（お風呂の扉の窓が灯る） */
   bath?: boolean;
+  /** 誰かがゲーム中（ソファの前のテレビが点く） */
+  tv?: boolean;
 }
 
 /** 何も設定が無い席の机（モックアップの色） */
@@ -102,6 +104,8 @@ export const LABEL_OFFSET = {
   bed: { bubble: [0, 0, 14] as Vec, name: [4, 14, -4] as Vec },
   dining: { bubble: [-4, 4, 42] as Vec, name: [2, 20, 6] as Vec },
   bath: { bubble: [0, 0, 27] as Vec, name: [4, 0, -5] as Vec },
+  /** 歩いている人（足もとから） */
+  walk: { bubble: [0, 0, 37] as Vec, name: [5, 5, -3] as Vec },
 };
 
 /** 家が画面に収まるように置くための、家の外形（拡大前の単位・P の原点からのずれ） */
@@ -272,7 +276,7 @@ let canopy: Vec[] | null = null;
 export function drawHouseLayer(iso: Iso, layer: HouseLayer, look: HouseLook) {
   if (layer === 'back') drawBack(iso, look);
   else if (layer === 'mid') drawMid(iso, look);
-  else drawFront(iso);
+  else drawFront(iso, look);
 }
 
 function drawBack(iso: Iso, look: HouseLook) {
@@ -493,10 +497,10 @@ function drawMid(iso: Iso, look: HouseLook) {
   flatXY(28, 64, 8.1, 22, 1, '#c9503a');
 }
 
-function drawFront(iso: Iso) {
+function drawFront(iso: Iso, look: HouseLook) {
   const NIGHT = iso.night;
   const { g } = iso;
-  const { P, box, flatXY, dot, shadow, light, garland, plant, vine } = bindAll(iso);
+  const { P, box, flatXY, flatXZ, dot, shadow, light, garland, plant, vine } = bindAll(iso);
 
   // ソファのひじかけとクッション（クッションは座る人から離して、右のはしにまとめる）
   box(4, 48, 0, 4, 20, 12, '#3a6ab0');
@@ -518,6 +522,20 @@ function drawFront(iso: Iso) {
         right: shade(c, -0.18),
       });
   };
+  // テレビ（ソファの方を向いているので、こちらからは背中が見える）。ゲーム中は画面の光が床とソファに映る
+  shadow(18, 93, 0, 26, 5);
+  box(18, 93, 0, 26, 5, 5, '#6a4428', { top: '#8a5a36' });
+  flatXZ(21, 98.05, 1, 9, 3, shade('#6a4428', -0.1));
+  flatXZ(32, 98.05, 1, 9, 3, shade('#6a4428', -0.1));
+  box(36, 94, 5, 5, 3, 1.5, '#e8ecf2', { top: '#ffffff' }); // ゲーム機
+  box(29, 95.5, 5, 4, 2, 1, '#2a2a34');
+  box(20, 95, 6, 22, 2, 13, '#2a2a34', { top: '#3a3a44' });
+  box(26, 97, 9, 10, 1, 7, '#3a3a44');
+  if (look.tv) {
+    flatXY(16, 80, 0.12, 30, 13, 'rgba(150,200,255,0.18)');
+    flatXZ(19.5, 95, 18.6, 23, 0.6, '#bfe8ff');
+    light(31, 90, 12, 30, '150,200,255', 0.4);
+  }
   bean(72, 86, '#e8834a');
   bean(60, 98, '#3aa6a0');
   bean(84, 74, '#d270a0');

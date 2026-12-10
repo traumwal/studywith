@@ -57,7 +57,7 @@ function placeOccupants(P: Places, seats: Seat[], now: number): Occupant[] {
     else if (status === 'away') sofa.push({ ...o, pose: 'front' });
     else if (status === 'gaming') sofa.push({ ...o, pose: 'game' });
     else if (status === 'break') dining.push({ ...o, pose: 'tea' });
-    else if (status === 'eating') dining.push({ ...o, pose: 'meal' });
+    else if (status === 'eating') dining.push({ ...o, pose: 'tea' });
   });
   const spots = P.sofaSeats3D(sofa.length);
   sofa.forEach((o, i) => list.push({ ...o, place: 'sofa', at: spots[i], flip: true }));
@@ -203,6 +203,7 @@ export function House3DCanvas(props: Props) {
           h3.setPhase(dayPhase(new Date(nowMs)));
           occupants = placeOccupants(P, list, nowMs);
           h3.setDesks(deskStates(list, nowMs));
+          h3.setTv(occupants.some((o) => o.status === 'gaming'));
           h3.setSleepers([0, 1].map((i) => occupants.some((o) => o.place === 'bed' && o.room === i)));
           const figures: Figure[] = [];
           const shown = new Set<string>();
