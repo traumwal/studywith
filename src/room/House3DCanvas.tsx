@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Avatar, PresenceStatus } from '../types';
-import { drawCharacter, type AvatarPose } from './avatar';
+import { canWalk, drawCharacter, drawWalker, type AvatarPose, type Facing } from './avatar';
 import { drawComments, type CommentScheduler } from './comments';
 import { dayPhase, deskSetOf, effectiveStatus, type Seat } from './draw';
 import type { DeskState, Figure, HouseScene, Vec3 } from './house3d';
 import { bubble, bubbleAligns, bubbleOf, nameTag } from './labels';
 import { RoomCanvas } from './RoomCanvas';
+import { wanderAt3D } from './wander';
 
 /** アニメーション（キャラの絵・猫・明かり）は 12fps。回している間だけは毎フレーム描く（仕様 7. パフォーマンス） */
 const FPS = 12;
@@ -18,7 +19,7 @@ interface Props {
   insetBottom: number;
 }
 
-type Place = 'desk' | 'sofa' | 'dining' | 'bed' | 'bath';
+type Place = 'desk' | 'sofa' | 'dining' | 'bed' | 'bath' | 'walk';
 
 /** 家の中のどこに、どの姿で、誰がいるか */
 interface Occupant {
@@ -32,6 +33,8 @@ interface Occupant {
   flip: boolean;
   /** 自分の部屋（机・ベッド）の番号 */
   room: number;
+  /** 歩いている人：進む向き（家の x, z）とコマ（null は立ち止まっている）。facing は画面の上での向き */
+  walk?: { dir: [number, number]; frame: number | null; facing: Facing };
 }
 
 type Places = typeof import('./house3d');
@@ -39,7 +42,8 @@ type Places = typeof import('./house3d');
 /**
  * 状態から居場所を決める（仕様 10.3）。2 階の個室は席の順番で決まる（左が 1 人目、右が 2 人目）。
  * 勉強中・作業中 → 自分の部屋の机 / 寝る → 自分の部屋のベッド / ごろごろ・ゲーム → 1 階のソファ
- * / 休憩・ごはん → 1 階の食卓 / お風呂 → お風呂の扉に吹き出しだけ（姿は出さない）。外出中は家に出さない
+ * / 休憩・ごはん → 1 階の食卓 / お風呂 → お風呂の扉に吹き出しだけ（姿は出さない）。外出中は家に出さない。
+ * ごろごろ中の歩く絵のあるキャラは、ときどき家の中を歩き回る（階段を上って 2 階やバルコニーにも行く。wander.ts）
  */
 function placeOccupants(P: Places, seats: Seat[], now: number): Occupant[] {
   const list: Occupant[] = [];
@@ -60,7 +64,16 @@ function placeOccupants(P: Places, seats: Seat[], now: number): Occupant[] {
     else if (status === 'eating') dining.push({ ...o, pose: 'tea' });
   });
   const spots = P.sofaSeats3D(sofa.length);
-  sofa.forEach((o, i) => list.push({ ...o, place: 'sofa', at: spots[i], flip: true }));
+  sofa.forEach((o, i) => {
+    if (o.status === 'away' && canWalk(o.avatar)) {
+      const w = wanderAt3D(o.seat.uid, now, spots[i][2]);
+      if (w.mode !== 'sit') {
+        list.push({ ...o, place: 'walk', at: w.at, flip: false, walk: { dir: w.dir, frame: w.frame, facing: 'xp' } });
+        return;
+      }
+    }
+    list.push({ ...o, place: 'sofa', at: spots[i], flip: true });
+  });
   const chairs = P.diningSeats3D(dining.length);
   dining.forEach((o, i) => list.push({ ...o, place: 'dining', at: chairs[i], flip: false }));
   return list;
@@ -85,6 +98,8 @@ const SPRITE_DOWN = 24;
 const WORLD_PER_UNIT = 0.046;
 /** 2D の家と同じ比率で描く（寝る姿の頭の位置が 2D の家の単位で決まっているため） */
 const AVATAR_SCALE = 0.62;
+/** 歩いている姿の大きさ（座っている姿に対して） */
+const WALKER_SCALE = 0.8;
 
 function drawFigure(canvas: HTMLCanvasElement, o: Occupant, t: number) {
   const w = SPRITE_W * SPRITE_PX;
@@ -99,7 +114,10 @@ function drawFigure(canvas: HTMLCanvasElement, o: Occupant, t: number) {
   g.translate(w / 2, SPRITE_UP * SPRITE_PX);
   if (o.flip) g.scale(-1, 1);
   g.scale(SPRITE_PX / AVATAR_SCALE, SPRITE_PX / AVATAR_SCALE);
-  drawCharacter(g, 0, 0, o.avatar, o.pose, AVATAR_SCALE, t, false);
+  // 歩いている人は足もとが原点（立っている絵）
+  // 立つと座っている姿より背が高く、扉や家具より大きく見えるので少し小さくする
+  if (o.walk) drawWalker(g, 0, 0, o.avatar, o.walk.facing, o.walk.frame, AVATAR_SCALE * WALKER_SCALE);
+  else drawCharacter(g, 0, 0, o.avatar, o.pose, AVATAR_SCALE, t, false);
 }
 
 function drawZzz(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, k: number) {
@@ -202,6 +220,18 @@ export function House3DCanvas(props: Props) {
           const list = seatsRef.current;
           h3.setPhase(dayPhase(new Date(nowMs)));
           occupants = placeOccupants(P, list, nowMs);
+          // 歩く絵の向きは、画面の上で進む向きから決める（手前へ進めば手前向き、左へ進めば左右反転）。カメラを回しても合うように
+          for (const o of occupants) {
+            if (!o.walk) continue;
+            const [dx, dz] = o.walk.dir;
+            const n = Math.hypot(dx, dz) || 1;
+            const a = h3.project(o.at, size.w, size.h);
+            const b = h3.project([o.at[0] + (dx / n) * 0.5, o.at[1], o.at[2] + (dz / n) * 0.5], size.w, size.h);
+            if (!a || !b) continue;
+            const front = b[1] >= a[1];
+            const left = b[0] < a[0];
+            o.walk.facing = front ? (left ? 'yp' : 'xp') : left ? 'xn' : 'yn';
+          }
           h3.setDesks(deskStates(list, nowMs));
           h3.setTv(occupants.some((o) => o.status === 'gaming'));
           h3.setSleepers([0, 1].map((i) => occupants.some((o) => o.place === 'bed' && o.room === i)));
@@ -242,7 +272,9 @@ export function House3DCanvas(props: Props) {
                 ? [h3.bathAnchor.x, h3.bathAnchor.y + 1.25, h3.bathAnchor.z]
                 : o.place === 'bed'
                   ? [o.at[0], o.at[1] + 1.25, o.at[2]]
-                  : [o.at[0], o.at[1] + 1.8, o.at[2]];
+                  : o.place === 'walk'
+                    ? [o.at[0], o.at[1] + 2.15, o.at[2]]
+                    : [o.at[0], o.at[1] + 1.8, o.at[2]];
             const foot: Vec3 = o.place === 'bath' ? [h3.bathAnchor.x, h3.bathAnchor.y + 0.85, h3.bathAnchor.z] : [o.at[0], o.at[1] - 0.12, o.at[2]];
             return { head: h3.project(head, w, h), foot: h3.project(foot, w, h) };
           });
