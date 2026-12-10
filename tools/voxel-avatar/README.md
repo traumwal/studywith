@@ -1,6 +1,6 @@
-# ブロックの子（ボクセルのアバター）の絵を作る
+# ボクセルのアバターの絵を作る
 
-`public/avatars/lavender/` の絵は、このフォルダの Blender スクリプトで作っています。
+`public/avatars/lavender/`（ブロックの子）と `public/avatars/sweater/`（セーターの子）の絵は、このフォルダの Blender スクリプトで作っています。
 Blender の Python モジュール（`pip install bpy`、Blender 5.x）と Pillow を使います。
 
 ```bash
@@ -14,3 +14,13 @@ python voxel.py preview/ front three_quarter back face   # 形を確かめる（
 - `finish.py`：歩く絵は向きごとに同じ大きさで切り抜くので、4 コマの足もとがそろう
 
 できた `anchors.json` の値を `src/room/avatar.ts` の `SPRITES.lavender` と `WALKS.lavender` に写す（寝る姿だけは枕に合うよう手で合わせてある）。
+
+## セーターの子
+
+```bash
+python sweater.py out/          # 形・姿勢とも 1 本のスクリプト。出力は poses.py と同じ形
+python3 finish.py out/ final/
+```
+
+- `sweater.py`：もらった 3D ビューアー（three.js）の箱の並び・色・顔・関節・姿勢の角度を、そのまま Blender に写したもの（three の (x, y, z) → Blender の (x, −z, y)）
+- 絵の名前と `back.webp` / `front.webp` への置き換えはブロックの子と同じ。`SPRITES.sweater` / `WALKS.sweater` は少し大きく描く（`SWEATER`）。寝る姿は手で合わせてある

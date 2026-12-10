@@ -439,6 +439,8 @@ type Sprite = { ax: number; ay: number; u: number; flip?: boolean };
 const SEATED = 0.125;
 /** ブロックの子（Blender で描いた絵）。1px = 家の 1/12 単位 */
 const VOXEL = 0.1344;
+/** セーターの子は元の大きさだと少し小さく見えるので 15% 大きく描く */
+const SWEATER = VOXEL / 1.15;
 const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
   beret: {
     tea: { ax: 126, ay: 384, u: SEATED },
@@ -472,6 +474,14 @@ const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
     work: { ax: 158, ay: 335.5, u: VOXEL },
     sleep: { ax: 270, ay: 85, u: 0.075 },
   },
+  sweater: {
+    tea: { ax: 136, ay: 308, u: SWEATER },
+    front: { ax: 131, ay: 313, u: SWEATER },
+    game: { ax: 143, ay: 306, u: SWEATER },
+    back: { ax: 157, ay: 310, u: SWEATER },
+    work: { ax: 146, ay: 311, u: SWEATER },
+    sleep: { ax: 200, ay: 75, u: 0.065 },
+  },
 };
 
 /**
@@ -485,6 +495,12 @@ const WALKS: Partial<Record<CharacterId, WalkSet>> = {
     b: { ax: 147, ay: 389, u: VOXEL },
     standF: { ax: 147, ay: 385, u: VOXEL },
     standB: { ax: 147, ay: 385, u: VOXEL },
+  },
+  sweater: {
+    f: { ax: 126, ay: 417, u: SWEATER },
+    b: { ax: 135, ay: 415, u: SWEATER },
+    standF: { ax: 126, ay: 417, u: SWEATER },
+    standB: { ax: 135, ay: 415, u: SWEATER },
   },
 };
 const WALK_FRAMES = 4;
