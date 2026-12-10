@@ -439,7 +439,7 @@ type Sprite = { ax: number; ay: number; u: number; flip?: boolean };
 const SEATED = 0.125;
 /** ブロックの子（Blender で描いた絵）。1px = 家の 1/12 単位 */
 const VOXEL = 0.1344;
-/** セーターの子は元の大きさだと少し小さく見えるので 15% 大きく描く */
+/** セーターの子・森の精霊（同じ骨組み）は、そのままだと少し小さく見えるので 15% 大きく描く */
 const SWEATER = VOXEL / 1.15;
 const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
   beret: {
@@ -451,12 +451,12 @@ const SPRITES: Record<CharacterId, Record<AvatarPose, Sprite>> = {
     sleep: { ax: 150, ay: 124, u: 0.09, flip: true },
   },
   spirit: {
-    tea: { ax: 144, ay: 376, u: SEATED },
-    front: { ax: 150, ay: 386, u: SEATED },
-    game: { ax: 169, ay: 416, u: SEATED },
-    back: { ax: 218, ay: 371, u: SEATED, flip: true },
-    work: { ax: 224, ay: 371, u: SEATED, flip: true },
-    sleep: { ax: 150, ay: 138, u: 0.09, flip: true },
+    tea: { ax: 183, ay: 315, u: SWEATER },
+    front: { ax: 166, ay: 327.5, u: SWEATER },
+    game: { ax: 190, ay: 315, u: SWEATER },
+    back: { ax: 206, ay: 323, u: SWEATER },
+    work: { ax: 194, ay: 324, u: SWEATER },
+    sleep: { ax: 196, ay: 76, u: 0.065 },
   },
   lavender: {
     tea: { ax: 153, ay: 347.5, u: VOXEL },
@@ -487,6 +487,12 @@ const WALKS: Partial<Record<CharacterId, WalkSet>> = {
     b: { ax: 147, ay: 389, u: VOXEL },
     standF: { ax: 147, ay: 385, u: VOXEL },
     standB: { ax: 147, ay: 385, u: VOXEL },
+  },
+  spirit: {
+    f: { ax: 167, ay: 431, u: SWEATER },
+    b: { ax: 181, ay: 429, u: SWEATER },
+    standF: { ax: 167, ay: 431, u: SWEATER },
+    standB: { ax: 181, ay: 429, u: SWEATER },
   },
   sweater: {
     f: { ax: 126, ay: 417, u: SWEATER },

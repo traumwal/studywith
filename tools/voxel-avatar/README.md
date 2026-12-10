@@ -1,6 +1,6 @@
 # ボクセルのアバターの絵を作る
 
-`public/avatars/lavender/`（ブロックの子）と `public/avatars/sweater/`（セーターの子）の絵は、このフォルダの Blender スクリプトで作っています。
+`public/avatars/lavender/`（ブロックの子）・`public/avatars/sweater/`（セーターの子）・`public/avatars/spirit/`（森の精霊）の絵は、このフォルダの Blender スクリプトで作っています。
 Blender の Python モジュール（`pip install bpy`、Blender 5.x）と Pillow を使います。
 
 ```bash
@@ -15,12 +15,15 @@ python voxel.py preview/ front three_quarter back face   # 形を確かめる（
 
 できた `anchors.json` の値を `src/room/avatar.ts` の `SPRITES.lavender` と `WALKS.lavender` に写す（寝る姿だけは枕に合うよう手で合わせてある）。
 
-## セーターの子
+## セーターの子・森の精霊（共通の骨組み `voxrig.py`）
 
 ```bash
-python sweater.py out/          # 形・姿勢とも 1 本のスクリプト。出力は poses.py と同じ形
+python sweater.py out/          # セーターの子。出力は poses.py と同じ形
+python spirit.py out/           # 森の精霊
 python3 finish.py out/ final/
 ```
 
 - `sweater.py`：もらった 3D ビューアー（three.js）の箱の並び・色・顔・関節・姿勢の角度を、そのまま Blender に写したもの（three の (x, y, z) → Blender の (x, −z, y)）
-- 絵の名前と `back.webp` / `front.webp` への置き換えはブロックの子と同じ。`SPRITES.sweater` / `WALKS.sweater` は少し大きく描く（`SWEATER`）。寝る姿は手で合わせてある
+- `spirit.py`：森の精霊。もとの絵（葉っぱの帽子・ケープ・はだし）を同じ骨組みで作り直したもの。寝るときは帽子を外す（`J['off_in_bed']`）
+- `voxrig.py`：シーン・箱の組み立て・関節・姿勢・カメラと描画。キャラのスクリプトは色と形だけを書いて `run()` を呼ぶ
+- 絵の名前と `back.webp` / `front.webp` への置き換えはブロックの子と同じ。`SPRITES` / `WALKS` の `sweater` と `spirit` は少し大きく描く（`SWEATER`）。寝る姿は手で合わせてある
