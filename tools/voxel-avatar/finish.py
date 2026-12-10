@@ -21,7 +21,7 @@ def load(name):
 
 groups = {}
 for name in meta['anchors']:
-    key = name[-2] if name.startswith(('walk_', 'stand_')) else name  # 'f' / 'b' groups
+    key = name.split('_')[1][0] if name.startswith(('walk_', 'stand_')) else name  # 'f' / 'b' groups (walk + stand)
     groups.setdefault(key, []).append(name)
 
 out = {}
