@@ -129,25 +129,6 @@ interface FigureSprite {
   at: THREE.Vector3;
 }
 
-/** 試作の空：網点の入った空の色（夕方は新しく足した夕焼け） */
-function halftoneSky(base: string, dot: string) {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const g = c.getContext('2d')!;
-  g.fillStyle = base;
-  g.fillRect(0, 0, 256, 256);
-  g.fillStyle = dot;
-  for (let hy = 0; hy < 16; hy++) {
-    for (let hx = 0; hx < 16; hx++) {
-      g.beginPath();
-      g.arc(hx * 16 + (hy % 2 ? 8 : 0), hy * 16, 3.1, 0, Math.PI * 2);
-      g.fill();
-    }
-  }
-  return new THREE.CanvasTexture(c);
-}
-
 /** 暖簾（のれん）に「ゆ」 */
 function norenTexture() {
   const c = document.createElement('canvas');
@@ -196,33 +177,21 @@ export class HouseScene {
   private sun = new THREE.DirectionalLight(0xfff1d6, 0.95);
   private lampLight = new THREE.PointLight(0xffb45e, 0, 11, 2);
   private garlandLight = new THREE.PointLight(0xffbf69, 0, 9, 2);
-  private skies: Record<HousePhase, THREE.Texture | THREE.Color>;
-  private skyMat = new THREE.MeshLambertMaterial({ color: 0x3a74d6 });
-  private hillMat = new THREE.MeshLambertMaterial({ color: 0x77a860 });
-  private cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  private sunDiscMat = new THREE.MeshBasicMaterial({ color: 0xffd94d });
   private garlandMat = new THREE.MeshBasicMaterial({ color: 0xcaa050 });
   private shadeMat = new THREE.MeshLambertMaterial({ color: 0xf3ddae, emissive: 0xff9d3c, emissiveIntensity: 0.12 });
   private scrMat: THREE.MeshBasicMaterial;
   private scrOffMat = new THREE.MeshLambertMaterial({ color: 0x1b1f26 });
-  private dayOut = new THREE.Group();
-  private nightOut = new THREE.Group();
   private catBody: THREE.Mesh;
 
   constructor(canvas: HTMLCanvasElement) {
     // WebGL が使えないときはここで例外になる（呼ぶ側で 2D の家に切り替える）
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    // 空は家の後ろに置いた 2D の canvas（sky.ts）。ここでは塗らずに透かす
+    this.renderer.setClearColor(0x000000, 0);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const { scene, camera } = this;
-    this.skies = {
-      day: halftoneSky('#3568cf', '#2b56b4'),
-      evening: halftoneSky('#e08a64', '#cf7552'),
-      night: new THREE.Color(0x11151f),
-    };
-    this.owned.push(this.skies.day as THREE.Texture, this.skies.evening as THREE.Texture);
-    scene.background = this.skies.day;
 
     camera.position.set(11 + 17, 11.9, 7 + 27.8);
     const controls = new OrbitControls(camera, canvas);
@@ -521,7 +490,7 @@ export class HouseScene {
     glassPane(floor2, 16.7, 1.05, 8, 3.0, 2.1, 0.05);
     glassPane(floor2, 20.9, 1.05, 8, 2.2, 2.1, 0.05);
 
-    // ================= 外の景色：空の板・丘・昼と夜の飾り =================
+    // ================= 外の景色：家の後ろの木だけ（空は 2D の canvas。試作の空の板・丘・太陽・雲・星はやめた） =================
     const scenery = new THREE.Group();
     scene.add(scenery);
     const noShadow = (o: THREE.Object3D) => {
@@ -531,48 +500,6 @@ export class HouseScene {
       });
       return o;
     };
-    scenery.add(noShadow(mesh(11, 3.4, -2.6, 27, 7.2, 0.2, this.skyMat)));
-    scenery.add(noShadow(mesh(-2.6, 3.4, 7, 0.2, 7.2, 17, this.skyMat)));
-    for (const h of [
-      [4, 1.5, 3.4, 1.9],
-      [9, 1.3, 4.2, 1.5],
-      [15, 1.45, 3.6, 1.8],
-      [20, 1.25, 3.0, 1.4],
-    ]) {
-      const m = mesh(h[0], h[1] - 0.6, -2.3, h[2], h[3], 0.25, this.hillMat);
-      m.castShadow = false;
-      scenery.add(m);
-    }
-    this.dayOut.add(mesh(3.6, 6.3, -2.3, 0.55, 0.55, 0.18, this.sunDiscMat));
-    for (const c of [
-      [6.5, 6.5, 1.5, 0.26],
-      [6.2, 6.28, 0.8, 0.2],
-      [13, 6.7, 1.8, 0.28],
-      [12.6, 6.46, 0.9, 0.2],
-      [19.5, 6.1, 1.2, 0.24],
-    ]) {
-      this.dayOut.add(noShadow(mesh(c[0], c[1], -2.3, c[2], c[3], 0.2, this.cloudMat)));
-    }
-    scenery.add(this.dayOut);
-    this.nightOut.add(mesh(18.6, 6.3, -2.3, 0.5, 0.5, 0.18, new THREE.MeshBasicMaterial({ color: 0xf2ead2 })));
-    const starB = B();
-    for (const p of [
-      [2.5, 6.6],
-      [5.5, 5.9],
-      [8.5, 6.8],
-      [11, 6.0],
-      [14, 6.9],
-      [16.5, 5.8],
-      [20.5, 6.7],
-      [21.5, 6.0],
-      [7, 5.5],
-      [12.5, 5.4],
-    ]) {
-      starB.add(0xffffff, p[0], p[1], -2.32, 0.1, 0.1, 0.05);
-    }
-    this.nightOut.add(noShadow(starB.build().group));
-    this.nightOut.visible = false;
-    scenery.add(this.nightOut);
 
     // ---------- 家の後ろの大きな木（葉の茂みとつる） ----------
     const treeB = B();
@@ -995,15 +922,12 @@ export class HouseScene {
     this.phase = phase;
     const night = phase === 'night';
     const evening = phase === 'evening';
-    this.scene.background = this.skies[phase];
     if (night) {
       this.hemi.color.set(0x8fa3cc);
       this.hemi.groundColor.set(0x2c2620);
       this.hemi.intensity = 0.32;
       this.sun.color.set(0x8fa8d8);
       this.sun.intensity = 0.14;
-      this.skyMat.color.set(0x182238);
-      this.hillMat.color.set(0x27331f);
       this.lampLight.intensity = 1.5;
       this.shadeMat.emissiveIntensity = 0.95;
       this.garlandMat.color.set(0xffd27a);
@@ -1015,10 +939,6 @@ export class HouseScene {
       this.hemi.intensity = 0.72;
       this.sun.color.set(0xffa66e);
       this.sun.intensity = 0.8;
-      this.skyMat.color.set(0xf4a070);
-      this.hillMat.color.set(0x5f7a45);
-      this.cloudMat.color.set(0xffd0b8);
-      this.sunDiscMat.color.set(0xff8a4a);
       this.lampLight.intensity = 0.7;
       this.shadeMat.emissiveIntensity = 0.5;
       this.garlandMat.color.set(0xf2c066);
@@ -1030,18 +950,12 @@ export class HouseScene {
       this.hemi.intensity = 0.95;
       this.sun.color.set(0xfff1d6);
       this.sun.intensity = 0.95;
-      this.skyMat.color.set(0x3a74d6);
-      this.hillMat.color.set(0x77a860);
-      this.cloudMat.color.set(0xffffff);
-      this.sunDiscMat.color.set(0xffd94d);
       this.lampLight.intensity = 0;
       this.shadeMat.emissiveIntensity = 0.12;
       this.garlandMat.color.set(0xcaa050);
       this.garlandLight.intensity = 0;
       this.figureTint.set(0xffffff);
     }
-    this.dayOut.visible = !night;
-    this.nightOut.visible = night;
     this.figures.forEach((f) => f.sprite.material.color.copy(this.figureTint));
     this.desks.forEach((d) => this.applyDesk(d));
   }

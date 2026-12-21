@@ -6,6 +6,7 @@ import { dayPhase, deskSetOf, effectiveStatus, type Seat } from './draw';
 import type { DeskState, Figure, HouseScene, Vec3 } from './house3d';
 import { bubble, bubbleAligns, bubbleOf, nameTag } from './labels';
 import { RoomCanvas } from './RoomCanvas';
+import { buildSkyStrip, drawMoon, paintSkyCanvas, SKY_SPEED } from './sky';
 import { wanderAt3D } from './wander';
 
 /** アニメーション（キャラの絵・猫・明かり）は 12fps。回している間だけは毎フレーム描く（仕様 7. パフォーマンス） */
@@ -162,6 +163,8 @@ export function House3DCanvas(props: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
+  const skyRef = useRef<HTMLCanvasElement>(null);
+  const moonRef = useRef<HTMLCanvasElement>(null);
   const seatsRef = useRef(seats);
   seatsRef.current = seats;
   const commentsRef = useRef(comments);
@@ -172,6 +175,68 @@ export function House3DCanvas(props: Props) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => resizeRef.current(), [insetTop, insetBottom]);
+
+  // 空：2D の家と同じ、網点のグラデーションと網点の入道雲（sky.ts）。家の後ろに敷き、雲は右から左へ流れる。
+  // 帯は時間帯と大きさが変わったときだけ描き、流れは CSS の transform でずらすだけ。月は流れないので別の canvas に描く。
+  // 3D の家を読み込む前から出しておく
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const sky = skyRef.current;
+    const moon = moonRef.current;
+    if (!wrap || !sky || !moon || failed) return;
+    let timer = 0;
+    let stopped = false;
+    let key = '';
+    let shift = '';
+    let stripW = 0;
+    let dot = 2;
+    const t0 = performance.now();
+    const paint = () => {
+      const dpr = window.devicePixelRatio || 1;
+      const cw = Math.round(wrap.clientWidth * dpr);
+      const ch = Math.round(wrap.clientHeight * dpr);
+      if (cw === 0 || ch === 0) return;
+      const phase = dayPhase(new Date());
+      // 1 ドットの大きさは 2D の家とだいたい同じにする（家が画面に収まる倍率）
+      dot = Math.max(2, Math.round(Math.min(cw / 276, ch / 260)));
+      const skyW = Math.ceil(cw / dot);
+      const skyH = Math.ceil(ch / dot);
+      const k = `${phase}|${skyW}x${skyH}|${dot}|${dpr}`;
+      if (key !== k) {
+        stripW = Math.max(640, skyW * 2);
+        paintSkyCanvas(sky, buildSkyStrip(stripW, skyH, phase), skyW);
+        sky.style.width = `${(sky.width * dot) / dpr}px`;
+        sky.style.height = `${(skyH * dot) / dpr}px`;
+        moon.width = cw;
+        moon.height = ch;
+        const g = moon.getContext('2d');
+        if (g) {
+          g.clearRect(0, 0, cw, ch);
+          if (phase === 'night') drawMoon(g, cw, ch, dot);
+        }
+        key = k;
+        shift = '';
+      }
+      const s = `translateX(${-((Math.floor((performance.now() - t0) * SKY_SPEED) % stripW) * dot) / dpr}px)`;
+      if (shift !== s) {
+        sky.style.transform = s;
+        shift = s;
+      }
+    };
+    const loop = () => {
+      if (stopped) return;
+      if (document.visibilityState === 'visible') paint();
+      timer = window.setTimeout(loop, 1000 / FPS);
+    };
+    const ro = new ResizeObserver(paint);
+    ro.observe(wrap);
+    loop();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      ro.disconnect();
+    };
+  }, [failed]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -339,6 +404,8 @@ export function House3DCanvas(props: Props) {
   if (failed) return <RoomCanvas {...props} />;
   return (
     <div ref={wrapRef} className="house-canvas-wrap house3d">
+      <canvas ref={skyRef} className="house-sky" aria-hidden="true" />
+      <canvas ref={moonRef} className="house-canvas house3d-moon" aria-hidden="true" />
       <canvas ref={glRef} className="house-canvas house3d-gl" role="img" aria-label="家（ドラッグで回転、ホイール・ピンチで拡大縮小）" />
       <canvas ref={overlayRef} className="house-canvas house3d-overlay" aria-hidden="true" />
     </div>
