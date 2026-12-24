@@ -118,6 +118,8 @@ export class MoonScene extends Scene3D {
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 70 });
     sun.shadow.bias = -0.0006;
+    // 丸い面（ソファ・ゆりかご）が自分の影でしま模様にならないように
+    sun.shadow.normalBias = 0.05;
     scene.add(sun);
     this.crescentLight.position.set(ANCHORS.crescent[0], ANCHORS.crescent[1] - 1.2, ANCHORS.crescent[2]);
     scene.add(this.crescentLight);
