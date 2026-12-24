@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Avatar, PresenceStatus } from '../types';
+import type { Avatar, PresenceStatus, RoomTheme } from '../types';
 import { canWalk, drawCharacter, drawWalker, type AvatarPose, type Facing } from './avatar';
 import { drawComments, type CommentScheduler } from './comments';
 import { dayPhase, deskSetOf, effectiveStatus, type Seat } from './draw';
-import type { DeskState, Figure, HouseScene, Vec3 } from './house3d';
+import type { DeskState, Figure, Layout, Scene3D, Vec3 } from './scene3d';
 import { bubble, bubbleAligns, bubbleOf, nameTag } from './labels';
 import { RoomCanvas } from './RoomCanvas';
 import { buildSkyStrip, drawMoon, paintSkyCanvas, SKY_SPEED } from './sky';
-import { wanderAt3D } from './wander';
 
 /** アニメーション（キャラの絵・猫・明かり）は 12fps。回している間だけは毎フレーム描く（仕様 7. パフォーマンス） */
 const FPS = 12;
@@ -18,6 +17,8 @@ interface Props {
   /** 上下の UI の板の高さ（CSS ピクセル）。家はこの間の真ん中に置く */
   insetTop: number;
   insetBottom: number;
+  /** 部屋のテーマ（無ければシェアハウス） */
+  theme?: RoomTheme;
 }
 
 type Place = 'desk' | 'sofa' | 'dining' | 'bed' | 'bath' | 'walk';
@@ -38,45 +39,43 @@ interface Occupant {
   walk?: { dir: [number, number]; frame: number | null; facing: Facing };
 }
 
-type Places = typeof import('./house3d');
-
 /**
  * 状態から居場所を決める（仕様 10.3）。2 階の個室は席の順番で決まる（左が 1 人目、右が 2 人目）。
  * 勉強中・作業中 → 自分の部屋の机 / 寝る → 自分の部屋のベッド / ごろごろ・ゲーム → 1 階のソファ
  * / 休憩・ごはん → 1 階の食卓 / お風呂 → お風呂の扉に吹き出しだけ（姿は出さない）。外出中は家に出さない。
  * ごろごろ中の歩く絵のあるキャラは、ときどき家の中を歩き回る（階段を上って 2 階やバルコニーにも行く。wander.ts）
  */
-function placeOccupants(P: Places, seats: Seat[], now: number): Occupant[] {
+function placeOccupants(L: Layout, seats: Seat[], now: number): Occupant[] {
   const list: Occupant[] = [];
   const sofa: Omit<Occupant, 'at' | 'place' | 'flip'>[] = [];
   const dining: Omit<Occupant, 'at' | 'place' | 'flip'>[] = [];
-  seats.slice(0, P.DESK_SEATS_3D.length).forEach((seat, room) => {
+  seats.slice(0, L.desks.length).forEach((seat, room) => {
     const p = seat.presence;
     if (!p?.avatar) return;
     const status = effectiveStatus(p, now);
     const o = { seat, avatar: p.avatar, status, room };
-    if (status === 'studying') list.push({ ...o, place: 'desk', pose: 'back', at: P.DESK_SEATS_3D[room], flip: true });
-    else if (status === 'working') list.push({ ...o, place: 'desk', pose: 'work', at: P.DESK_SEATS_3D[room], flip: true });
-    else if (status === 'sleeping') list.push({ ...o, place: 'bed', pose: 'sleep', at: P.PILLOWS_3D[room], flip: false });
-    else if (status === 'bathing') list.push({ ...o, place: 'bath', pose: 'front', at: P.BATH_DOOR_3D, flip: false });
+    if (status === 'studying') list.push({ ...o, place: 'desk', pose: 'back', at: L.desks[room], flip: true });
+    else if (status === 'working') list.push({ ...o, place: 'desk', pose: 'work', at: L.desks[room], flip: true });
+    else if (status === 'sleeping') list.push({ ...o, place: 'bed', pose: 'sleep', at: L.pillows[room], flip: L.sleepFlip?.[room] ?? false });
+    else if (status === 'bathing') list.push({ ...o, place: 'bath', pose: 'front', at: L.bathDoor, flip: false });
     else if (status === 'away') sofa.push({ ...o, pose: 'front' });
     else if (status === 'gaming') sofa.push({ ...o, pose: 'game' });
     else if (status === 'break') dining.push({ ...o, pose: 'tea' });
     else if (status === 'eating') dining.push({ ...o, pose: 'tea' });
   });
-  const spots = P.sofaSeats3D(sofa.length);
+  const spots = L.sofa(sofa.length);
   sofa.forEach((o, i) => {
     if (o.status === 'away' && canWalk(o.avatar)) {
-      const w = wanderAt3D(o.seat.uid, now, spots[i][2]);
+      const w = L.wander(o.seat.uid, now, spots[i].at);
       if (w.mode !== 'sit') {
         list.push({ ...o, place: 'walk', at: w.at, flip: false, walk: { dir: w.dir, frame: w.frame, facing: 'xp' } });
         return;
       }
     }
-    list.push({ ...o, place: 'sofa', at: spots[i], flip: true });
+    list.push({ ...o, place: 'sofa', at: spots[i].at, flip: spots[i].flip });
   });
-  const chairs = P.diningSeats3D(dining.length);
-  dining.forEach((o, i) => list.push({ ...o, place: 'dining', at: chairs[i], flip: false }));
+  const chairs = L.dining(dining.length);
+  dining.forEach((o, i) => list.push({ ...o, place: 'dining', at: chairs[i].at, flip: chairs[i].flip }));
   return list;
 }
 
@@ -160,6 +159,7 @@ function drawSteam(ctx: CanvasRenderingContext2D, x: number, y: number, t: numbe
  */
 export function House3DCanvas(props: Props) {
   const { seats, comments, insetTop, insetBottom } = props;
+  const theme: RoomTheme = props.theme ?? 'house';
   const wrapRef = useRef<HTMLDivElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -183,7 +183,7 @@ export function House3DCanvas(props: Props) {
     const wrap = wrapRef.current;
     const sky = skyRef.current;
     const moon = moonRef.current;
-    if (!wrap || !sky || !moon || failed) return;
+    if (!wrap || !sky || !moon || failed || theme !== 'house') return;
     let timer = 0;
     let stopped = false;
     let key = '';
@@ -236,7 +236,7 @@ export function House3DCanvas(props: Props) {
       clearTimeout(timer);
       ro.disconnect();
     };
-  }, [failed]);
+  }, [failed, theme]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -244,16 +244,17 @@ export function House3DCanvas(props: Props) {
     const overlay = overlayRef.current;
     if (!wrap || !gl || !overlay || failed) return;
     let disposed = false;
-    let house: HouseScene | null = null;
+    let house: Scene3D | null = null;
     let raf = 0;
     let ro: ResizeObserver | null = null;
     const figureCanvases = new Map<string, HTMLCanvasElement>();
 
-    import('./house3d')
+    // 部屋のテーマごとに、形と座る場所を読み込む（three.js ごと別のチャンク）
+    (theme === 'moon' ? import('./moon3d') : import('./house3d'))
       .then((P) => {
         if (disposed) return;
         try {
-          house = new P.HouseScene(gl);
+          house = P.createScene(gl);
         } catch (e) {
           console.error(e);
           setFailed(true);
@@ -284,7 +285,7 @@ export function House3DCanvas(props: Props) {
         const step = (nowMs: number, t: number) => {
           const list = seatsRef.current;
           h3.setPhase(dayPhase(new Date(nowMs)));
-          occupants = placeOccupants(P, list, nowMs);
+          occupants = placeOccupants(P.LAYOUT, list, nowMs);
           // 歩く絵の向きは、画面の上で進む向きから決める（手前へ進めば手前向き、左へ進めば左右反転）。カメラを回しても合うように
           for (const o of occupants) {
             if (!o.walk) continue;
@@ -399,14 +400,19 @@ export function House3DCanvas(props: Props) {
       resizeRef.current = () => {};
       house?.dispose();
     };
-  }, [failed]);
+  }, [failed, theme]);
 
   if (failed) return <RoomCanvas {...props} />;
   return (
-    <div ref={wrapRef} className="house-canvas-wrap house3d">
-      <canvas ref={skyRef} className="house-sky" aria-hidden="true" />
-      <canvas ref={moonRef} className="house-canvas house3d-moon" aria-hidden="true" />
-      <canvas ref={glRef} className="house-canvas house3d-gl" role="img" aria-label="家（ドラッグで回転、ホイール・ピンチで拡大縮小）" />
+    <div ref={wrapRef} className={`house-canvas-wrap house3d theme-${theme}`}>
+      {theme === 'house' && (
+        <>
+          <canvas ref={skyRef} className="house-sky" aria-hidden="true" />
+          <canvas ref={moonRef} className="house-canvas house3d-moon" aria-hidden="true" />
+        </>
+      )}
+      {/* テーマを変えたら canvas ごと作り直す（WebGL の設定が部屋ごとに違うため） */}
+      <canvas key={theme} ref={glRef} className="house-canvas house3d-gl" role="img" aria-label="部屋（ドラッグで回転、ホイール・ピンチで拡大縮小）" />
       <canvas ref={overlayRef} className="house-canvas house3d-overlay" aria-hidden="true" />
     </div>
   );

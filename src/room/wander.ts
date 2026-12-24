@@ -333,3 +333,98 @@ export function wanderAt3D(uid: string, now: number, sofaZ: number): Wander3D {
   if (w.mode === 'sit') return w;
   return { mode: w.mode, at: [w.at[0], w.at[2], w.at[1]], dir: w.dir, frame: w.frame };
 }
+
+// ───── 月の部屋（moon3d.ts）─────
+// 座標は Blender で組んだときの床（x, y）で書き、three.js の (x, z) = 1.7 ×（x, -y）に直す（moon3d.ts の MOON_SCALE と同じ）
+
+const MOON_S = 1.7;
+/** 部屋の床の上面（three.js の y）。床の外（月の地面）は 0 */
+export const MOON_FLOOR = MOON_S * 0.15;
+/** 部屋の床の半径（three.js の単位） */
+const MOON_ROOM_R = MOON_S * 4.35;
+/** ソファ（三日月）の弧の中心（ちゃぶ台の真ん中） */
+const MOON_SOFA_C: P2 = [MOON_S * 0.35, MOON_S * 0.25];
+
+type MoonNode =
+  | 'sofa'
+  | 'ringBack'
+  | 'ringRight'
+  | 'mouth'
+  | 'rightEnd'
+  | 'helmet'
+  | 'backRight'
+  | 'telescope'
+  | 'leftEnd'
+  | 'shelf'
+  | 'bath'
+  | 'frontGate'
+  | 'rabbits'
+  | 'edge';
+
+const m2 = (x: number, y: number): P2 => [MOON_S * x, -MOON_S * y];
+const fromSofa = (deg: number, r: number): P2 => [
+  MOON_SOFA_C[0] + MOON_S * r * Math.cos((deg * Math.PI) / 180),
+  MOON_SOFA_C[1] - MOON_S * r * Math.sin((deg * Math.PI) / 180),
+];
+const outward = (deg: number): P2 => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+
+const moon = walker<MoonNode>({
+  nodes: {
+    sofa: fromSofa(130, 1.35), // ソファの前（座る人ごとに変える）
+    ringBack: fromSofa(80, 1.35), // ちゃぶ台とソファの間（スツールの外側）
+    ringRight: fromSofa(20, 1.35), // ソファの右の端の内側
+    mouth: m2(1.06, -1.09), // 三日月の開いた口（ちゃぶ台の手前）
+    rightEnd: m2(2.47, 0.32), // ソファの右の端の先
+    helmet: m2(1.83, 2.18), // 宇宙服のヘルメットの前
+    backRight: m2(-0.41, 2.31), // ソファの後ろ（机の椅子の手前）
+    telescope: m2(-1.35, 1.61), // 望遠鏡のそば
+    leftEnd: m2(-0.58, -2.24), // ソファの左の端の先
+    shelf: m2(-2.81, -0.91), // 本棚の前
+    bath: m2(-2.26, -2.34), // お風呂の扉の前
+    frontGate: m2(0.9, -2.6), // 床の手前（ゆりかごの左）
+    rabbits: m2(4.0, -3.2), // 外：もちつきのうさぎのそば
+    edge: m2(1.6, -4.4), // 外：月の地面の手前のはし
+  },
+  edges: [
+    ['sofa', 'ringBack'],
+    ['ringBack', 'ringRight'],
+    ['ringRight', 'mouth'],
+    ['ringRight', 'rightEnd'],
+    ['rightEnd', 'helmet'],
+    ['helmet', 'backRight'],
+    ['backRight', 'telescope'],
+    ['mouth', 'leftEnd'],
+    ['leftEnd', 'shelf'],
+    ['leftEnd', 'bath'],
+    ['mouth', 'frontGate'],
+    ['frontGate', 'rabbits'],
+    ['frontGate', 'edge'],
+  ],
+  destinations: [
+    { id: 'helmet', face: outward(50) },
+    { id: 'telescope', face: outward(130) },
+    { id: 'shelf', face: outward(198) },
+    { id: 'bath', face: outward(226) },
+    { id: 'rabbits', face: [0.72, -0.69] },
+    { id: 'edge', face: outward(290) },
+  ],
+  height: (u, v) => (Math.hypot(u, v) < MOON_ROOM_R ? MOON_FLOOR : 0),
+  speed: 1.1,
+  stride: 0.9,
+});
+
+/** 点から点への通り道（月の部屋） */
+export const routeMoon = moon.route;
+
+/**
+ * uid の人が、時刻 now にどこで何をしているか（月の部屋）。seat はその人のソファの席（three.js の座標）。
+ * at は three.js の座標 [x, y（床の高さ）, z]、dir は向き（x, z）
+ */
+export function wanderMoon(uid: string, now: number, seat: Vec): Wander3D {
+  // ソファの席から、ちゃぶ台の中心へ向かって少し出たところが出発点
+  const k = 1.35 / 1.75;
+  const start: P2 = [MOON_SOFA_C[0] + (seat[0] - MOON_SOFA_C[0]) * k, MOON_SOFA_C[1] + (seat[2] - MOON_SOFA_C[1]) * k];
+  const w = moon.at(uid, now, start);
+  if (w.mode === 'sit') return w;
+  return { mode: w.mode, at: [w.at[0], w.at[2], w.at[1]], dir: w.dir, frame: w.frame };
+}

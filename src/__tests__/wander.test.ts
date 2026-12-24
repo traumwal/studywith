@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { facingOf, floorZ, route, route3D, stairHeight3D, wanderAt, wanderAt3D } from '../room/wander';
+import { facingOf, floorZ, MOON_FLOOR, route, route3D, routeMoon, stairHeight3D, wanderAt, wanderAt3D, wanderMoon } from '../room/wander';
 
 describe('floorZ', () => {
   it('ロフトは 40、1 階は 0、階段は 1 段 4 ずつ下がる', () => {
@@ -115,6 +115,51 @@ describe('wanderAt3D（3D の家）', () => {
     let prev: ReturnType<typeof wanderAt3D> | null = null;
     for (let i = 0; i < 2 * 60 * 60; i++) {
       const w = wanderAt3D('jump-check', T0 + i * 1000, 9.5);
+      if (prev && prev.mode !== 'sit' && w.mode !== 'sit') {
+        expect(Math.hypot(w.at[0] - prev.at[0], w.at[2] - prev.at[2])).toBeLessThan(1.5);
+      }
+      prev = w;
+    }
+  });
+});
+
+describe('wanderMoon（月の部屋）', () => {
+  const T0 = Date.UTC(2026, 11, 10, 12, 0, 0);
+  /** moon3d.ts の 1 人のときのソファの席 */
+  const SEAT: [number, number, number] = [-1.317, 1.003, -1.854];
+  /** ちゃぶ台の中心と半径（three.js の座標） */
+  const TABLE = [0.595, 0.425];
+  const samples = (uid: string) => Array.from({ length: 24 * 60 * 6 }, (_, i) => wanderMoon(uid, T0 + i * 10_000, SEAT));
+
+  it('ソファから望遠鏡へは、ソファの右の端を回って後ろを通る', () => {
+    expect(routeMoon('sofa', 'telescope')).toEqual(['sofa', 'ringBack', 'ringRight', 'rightEnd', 'helmet', 'backRight', 'telescope']);
+    expect(routeMoon('sofa', 'bath')).toEqual(['sofa', 'ringBack', 'ringRight', 'mouth', 'leftEnd', 'bath']);
+  });
+
+  it('座る・歩く・立ち止まるがどれも起こり、部屋の中は床の高さ・外は月の地面（0）にいる', () => {
+    const s = samples('someone');
+    expect(new Set(s.map((w) => w.mode))).toEqual(new Set(['sit', 'walk', 'stand']));
+    for (const w of s) {
+      if (w.mode === 'sit') continue;
+      const [x, y, z] = w.at;
+      const r = Math.hypot(x, z);
+      // 月のかけら（半径 6.3 × 1.7）の上
+      expect(r).toBeLessThan(10);
+      expect(y).toBe(r < 1.7 * 4.35 ? MOON_FLOOR : 0);
+      // ちゃぶ台（半径 0.6 × 1.7）の上は通らない
+      expect(Math.hypot(x - TABLE[0], z - TABLE[1])).toBeGreaterThan(1.0);
+    }
+  });
+
+  it('外のうさぎのそばまで行くことがある', () => {
+    const outside = ['a', 'b', 'c', 'd'].flatMap((u) => samples(u)).some((w) => w.mode !== 'sit' && w.at[1] === 0);
+    expect(outside).toBe(true);
+  });
+
+  it('姿が急に遠くへ飛ばない', () => {
+    let prev: ReturnType<typeof wanderMoon> | null = null;
+    for (let i = 0; i < 2 * 60 * 60; i++) {
+      const w = wanderMoon('jump-check', T0 + i * 1000, SEAT);
       if (prev && prev.mode !== 'sit' && w.mode !== 'sit') {
         expect(Math.hypot(w.at[0] - prev.at[0], w.at[2] - prev.at[2])).toBeLessThan(1.5);
       }

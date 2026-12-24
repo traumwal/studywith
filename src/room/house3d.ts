@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { norenTexture, Scene3D, type DeskState, type Layout, type ScenePhase, type Vec3 } from './scene3d';
+import { wanderAt3D } from './wander';
 
 /**
  * 3D の家（大きな木に寄りそう木造 2 階建てのシェアハウス）。
@@ -8,8 +9,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
  * 座標：家の床は x 0..22, z 0..14。1 階の床の上面が y = 0、2 階の床の上面が y = FLOOR2。
  */
 
-export type HousePhase = 'day' | 'evening' | 'night';
-export type Vec3 = [number, number, number];
+export type { DeskState, Figure, Vec3 } from './scene3d';
+export type HousePhase = ScenePhase;
 
 export const FLOOR2 = 3.4;
 
@@ -43,28 +44,6 @@ export function diningSeats3D(count: number): Vec3[] {
 }
 /** お風呂の扉（1 階、玄関の仕切りの手前の面）。お風呂中は扉の前に湯気と吹き出しだけを出す */
 export const BATH_DOOR_3D: Vec3 = [15.1, 0, 13.2];
-
-/** 机の見た目。色が null なら試作の色のまま（その席に誰もいないとき） */
-export interface DeskState {
-  top: string | null;
-  chair: string | null;
-  /** 勉強中：机の明かりが灯る */
-  lamp: boolean;
-  /** 作業中：モニターが点く */
-  screen: boolean;
-}
-
-/** 家の中のキャラ（絵を描いた canvas を板にして立てる） */
-export interface Figure {
-  key: string;
-  canvas: HTMLCanvasElement;
-  /** 板の基準点（座面の中心、寝ているときは枕）の位置 */
-  at: Vec3;
-  /** canvas の中の基準点の位置（0..1、左下が 0） */
-  center: [number, number];
-  /** 板の大きさ（家の単位） */
-  size: [number, number];
-}
 
 type Color = number;
 
@@ -123,52 +102,24 @@ interface DeskParts {
   state: DeskState;
 }
 
-interface FigureSprite {
-  sprite: THREE.Sprite;
-  texture: THREE.CanvasTexture;
-  at: THREE.Vector3;
-}
+/** シェアハウスの座る場所（席の順番・人数で決まる） */
+export const HOUSE_LAYOUT: Layout = {
+  desks: DESK_SEATS_3D,
+  pillows: PILLOWS_3D,
+  sofa: (n) => sofaSeats3D(n).map((at) => ({ at, flip: true })),
+  dining: (n) => diningSeats3D(n).map((at) => ({ at, flip: false })),
+  bathDoor: BATH_DOOR_3D,
+  wander: (uid, now, seat) => wanderAt3D(uid, now, seat[2]),
+};
 
-/** 暖簾（のれん）に「ゆ」 */
-function norenTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 32;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#2f4f93';
-  g.fillRect(0, 0, 64, 32);
-  g.fillStyle = '#24407c';
-  g.fillRect(31, 6, 2, 26);
-  g.fillStyle = '#ffffff';
-  g.font = 'bold 20px sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('ゆ', 32, 18);
-  const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter;
-  return t;
-}
-
-export class HouseScene {
-  readonly renderer: THREE.WebGLRenderer;
-  readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 300);
-  readonly controls: OrbitControls;
+export class HouseScene extends Scene3D {
   /** お風呂の扉の上（吹き出しと湯気の位置） */
   readonly bathAnchor = new THREE.Vector3(BATH_DOOR_3D[0] + 0.3, 2.35, BATH_DOOR_3D[2]);
 
-  private target = new THREE.Vector3(11, 2.2, 7);
-  private camDir: THREE.Vector3;
-  /** 人が回したりズームしたりしたら、画面の大きさが変わっても勝手に引き直さない */
-  private framed = false;
-  private fitBox: THREE.Box3;
   private phase: HousePhase | null = null;
   private desks: DeskParts[] = [];
   private blankets: THREE.Object3D[] = [];
-  private figures = new Map<string, FigureSprite>();
-  private figureTint = new THREE.Color(0xffffff);
   private matCache = new Map<Color, THREE.MeshLambertMaterial>();
-  private owned: { dispose(): void }[] = [];
   private house = new THREE.Group();
   /** リビングのテレビ（ゲーム中だけ点く） */
   private tv!: THREE.Mesh;
@@ -184,31 +135,17 @@ export class HouseScene {
   private catBody: THREE.Mesh;
 
   constructor(canvas: HTMLCanvasElement) {
-    // WebGL が使えないときはここで例外になる（呼ぶ側で 2D の家に切り替える）
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     // 空は家の後ろに置いた 2D の canvas（sky.ts）。ここでは塗らずに透かす
-    this.renderer.setClearColor(0x000000, 0);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-
-    const { scene, camera } = this;
-
-    camera.position.set(11 + 17, 11.9, 7 + 27.8);
-    const controls = new OrbitControls(camera, canvas);
-    controls.target.copy(this.target);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.enablePan = false;
-    controls.minDistance = 10;
-    controls.maxDistance = 90;
-    controls.minPolarAngle = 0.35;
-    controls.maxPolarAngle = 1.42;
-    controls.minAzimuthAngle = -0.2;
-    controls.maxAzimuthAngle = 1.75;
-    controls.addEventListener('start', () => (this.framed = true));
-    controls.update();
-    this.controls = controls;
-    this.camDir = camera.position.clone().sub(controls.target).normalize();
+    super(canvas, {
+      transparent: true,
+      target: new THREE.Vector3(11, 2.2, 7),
+      cameraAt: new THREE.Vector3(11 + 17, 11.9, 7 + 27.8),
+      azimuth: [-0.2, 1.75],
+      polar: [0.35, 1.42],
+      distance: [10, 90],
+    });
+    this.keepGeometry = unitGeo;
+    const { scene } = this;
 
     // ---------- lights ----------
     scene.add(this.hemi);
@@ -845,77 +782,6 @@ export class HouseScene {
     };
   }
 
-  /** カメラを引く距離を決めるための、家の箱（実際の形から測る。後ろの木と空の板は帯からはみ出してよい） */
-  private measure(root: THREE.Object3D) {
-    this.scene.updateMatrixWorld(true);
-    const box = new THREE.Box3();
-    const corner = new THREE.Vector3();
-    const mInst = new THREE.Matrix4();
-    const mWorld = new THREE.Matrix4();
-    root.traverse((obj) => {
-      const m = obj as THREE.Mesh;
-      if (!m.isMesh || !m.geometry) return;
-      const geo = m.geometry;
-      if (!geo.boundingBox) geo.computeBoundingBox();
-      const gb = geo.boundingBox!;
-      const inst = obj as THREE.InstancedMesh;
-      const n = inst.isInstancedMesh ? inst.count : 1;
-      for (let i = 0; i < n; i++) {
-        if (inst.isInstancedMesh) {
-          inst.getMatrixAt(i, mInst);
-          mWorld.multiplyMatrices(obj.matrixWorld, mInst);
-        } else mWorld.copy(obj.matrixWorld);
-        for (let c = 0; c < 8; c++) {
-          corner.set(c & 1 ? gb.max.x : gb.min.x, c & 2 ? gb.max.y : gb.min.y, c & 4 ? gb.max.z : gb.min.z).applyMatrix4(mWorld);
-          box.expandByPoint(corner);
-        }
-      }
-    });
-    return box;
-  }
-
-  private fitDistance(az: number, polar: number, margin: number) {
-    const tgt = this.controls.target;
-    const dir = new THREE.Vector3(Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az));
-    const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
-    const upv = new THREE.Vector3().crossVectors(dir, right);
-    const tanV = Math.tan((this.camera.fov * Math.PI) / 360);
-    const tanH = tanV * this.camera.aspect;
-    const v = new THREE.Vector3();
-    let need = 0;
-    const test = (px: number, py: number, pz: number) => {
-      v.set(px - tgt.x, py - tgt.y, pz - tgt.z);
-      const along = v.dot(dir);
-      need = Math.max(need, along + Math.abs(v.dot(right)) / tanH, along + Math.abs(v.dot(upv)) / tanV);
-    };
-    const { min: mn, max: mx } = this.fitBox;
-    for (let c = 0; c < 8; c++) test(c & 1 ? mx.x : mn.x, c & 2 ? mx.y : mn.y, c & 4 ? mx.z : mn.z);
-    return need * margin;
-  }
-
-  /**
-   * 画面の大きさ。家は上下の UI の板の間（帯）の真ん中に収まるように引く。
-   * 描くのは画面全体（帯の外も空と家が続いて見える）
-   */
-  resize(w: number, h: number, insetTop: number, insetBottom: number) {
-    const { camera, renderer } = this;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(w, h, false);
-    const top = Math.min(insetTop, h * 0.4);
-    const band = Math.max(120, h - top - Math.min(insetBottom, h * 0.4));
-    camera.aspect = w / band;
-    camera.fov = camera.aspect >= 1.2 ? 38 : camera.aspect >= 0.9 ? 47 : 57;
-    camera.setViewOffset(w, band, 0, -top, w, h);
-    if (!this.framed) {
-      const az = Math.atan2(this.camDir.x, this.camDir.z);
-      const polar = Math.acos(Math.max(-1, Math.min(1, this.camDir.y)));
-      // 縦長の画面では家の左右が少し切れてもよいので寄せる（小さくなりすぎないように）
-      const margin = camera.aspect < 0.9 ? 0.9 : 1.04;
-      camera.position.copy(this.controls.target).addScaledVector(this.camDir, this.fitDistance(az, polar, margin));
-    }
-    camera.updateProjectionMatrix();
-  }
-
   /** 時間帯で空・光・明かりを変える（昼と夜は試作のまま、夕方は新しく足したもの） */
   setPhase(phase: HousePhase) {
     if (this.phase === phase) return;
@@ -932,7 +798,7 @@ export class HouseScene {
       this.shadeMat.emissiveIntensity = 0.95;
       this.garlandMat.color.set(0xffd27a);
       this.garlandLight.intensity = 0.85;
-      this.figureTint.set(0xa9b0cc);
+      this.setFigureTint(0xa9b0cc);
     } else if (evening) {
       this.hemi.color.set(0xffd2b4);
       this.hemi.groundColor.set(0x6a4a3a);
@@ -943,7 +809,7 @@ export class HouseScene {
       this.shadeMat.emissiveIntensity = 0.5;
       this.garlandMat.color.set(0xf2c066);
       this.garlandLight.intensity = 0.35;
-      this.figureTint.set(0xf6e0d4);
+      this.setFigureTint(0xf6e0d4);
     } else {
       this.hemi.color.set(0xfff4e0);
       this.hemi.groundColor.set(0x8a6a4a);
@@ -954,9 +820,8 @@ export class HouseScene {
       this.shadeMat.emissiveIntensity = 0.12;
       this.garlandMat.color.set(0xcaa050);
       this.garlandLight.intensity = 0;
-      this.figureTint.set(0xffffff);
+      this.setFigureTint(0xffffff);
     }
-    this.figures.forEach((f) => f.sprite.material.color.copy(this.figureTint));
     this.desks.forEach((d) => this.applyDesk(d));
   }
 
@@ -999,78 +864,25 @@ export class HouseScene {
     this.blankets.forEach((b, i) => (b.visible = !!sleeping[i]));
   }
 
-  /** キャラの板を、今いる人に合わせて足したり消したりする。絵を描き直したら texture を更新する */
-  syncFigures(list: Figure[], redrawn: boolean) {
-    const alive = new Set(list.map((f) => f.key));
-    for (const [key, f] of this.figures) {
-      if (alive.has(key)) continue;
-      this.scene.remove(f.sprite);
-      f.sprite.material.dispose();
-      f.texture.dispose();
-      this.figures.delete(key);
-    }
-    for (const fig of list) {
-      let f = this.figures.get(fig.key);
-      if (!f) {
-        const texture = new THREE.CanvasTexture(fig.canvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        const mat = new THREE.SpriteMaterial({ map: texture, alphaTest: 0.4, color: this.figureTint });
-        const sprite = new THREE.Sprite(mat);
-        this.scene.add(sprite);
-        f = { sprite, texture, at: new THREE.Vector3() };
-        this.figures.set(fig.key, f);
-      } else if (redrawn) {
-        f.texture.needsUpdate = true;
-      }
-      f.at.set(...fig.at);
-      f.sprite.center.set(...fig.center);
-      f.sprite.scale.set(fig.size[0], fig.size[1], 1);
-    }
-  }
-
-  /** 1 コマ進める。カメラが動いている（描き直しが要る）なら true */
-  tick(t: number): boolean {
-    const moved = this.controls.update();
+  /** 猫の息と、夜のモニターの光のちらつき */
+  protected animate(t: number) {
     const br = 1 + Math.sin(t * 1.5) * 0.045;
     this.catBody.scale.y = 0.44 * br;
     this.catBody.position.y = 0.15 + 0.22 * br;
     if (this.phase === 'night') {
       for (const d of this.desks) if (d.state.screen) d.glow.intensity = 0.5 + Math.sin(t * 2.3) * 0.07;
     }
-    // 板は座面よりすこしカメラ寄りに立てる（ソファの座面や机に足が埋もれないように）
-    const cam = this.camera.position;
-    const dir = new THREE.Vector3();
-    for (const f of this.figures.values()) {
-      dir.copy(cam).sub(f.at).normalize();
-      f.sprite.position.copy(f.at).addScaledVector(dir, 1.1);
-    }
-    return moved;
-  }
-
-  render() {
-    this.renderer.render(this.scene, this.camera);
-  }
-
-  /** 家の中の点が、画面（CSS ピクセル）のどこに見えるか。カメラの後ろなら null */
-  project(p: THREE.Vector3 | Vec3, w: number, h: number): [number, number] | null {
-    const v = Array.isArray(p) ? new THREE.Vector3(...p) : p.clone();
-    v.project(this.camera);
-    if (v.z > 1 || v.z < -1) return null;
-    return [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h];
   }
 
   dispose() {
-    this.controls.dispose();
-    this.scene.traverse((obj) => {
-      const m = obj as THREE.Mesh;
-      if (m.geometry && m.geometry !== unitGeo) m.geometry.dispose();
-      const mats = m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : [];
-      mats.forEach((mat) => mat.dispose());
-    });
-    this.figures.forEach((f) => f.texture.dispose());
-    this.owned.forEach((o) => o.dispose());
     this.scrOffMat.dispose();
     this.scrMat.dispose();
-    this.renderer.dispose();
+    super.dispose();
   }
 }
+
+/** House3DCanvas が部屋のテーマごとに読み込む窓口 */
+export function createScene(canvas: HTMLCanvasElement): Scene3D {
+  return new HouseScene(canvas);
+}
+export const LAYOUT = HOUSE_LAYOUT;

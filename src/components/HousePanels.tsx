@@ -7,8 +7,8 @@ import { mergeMessages } from '../lib/messages';
 import { formatDuration } from '../lib/time';
 import { effectiveStatus, studiedSec, type Seat } from '../room/draw';
 import { STATUS_LABEL } from '../lib/home';
-import type { Room, RoomMessage } from '../types';
-import { RoomSetup } from './RoomSetup';
+import type { Room, RoomMessage, RoomTheme } from '../types';
+import { RoomSetup, ThemePicker } from './RoomSetup';
 
 
 /** 家の上に開く半透明のパネル。Esc か × で閉じる（onClose が無ければ閉じられない） */
@@ -116,6 +116,7 @@ export function RoomPanel({
   onSelect,
   onCreate,
   onJoin,
+  onTheme,
 }: {
   rooms: Room[];
   room: Room | null;
@@ -123,8 +124,10 @@ export function RoomPanel({
   now: number;
   localMode: boolean;
   onSelect: (id: string) => void;
-  onCreate: (name: string) => Promise<void>;
+  onCreate: (name: string, theme: RoomTheme) => Promise<void>;
   onJoin: (code: string) => Promise<void>;
+  /** 部屋のテーマを変える（メンバー全員の見た目が変わる） */
+  onTheme: (theme: RoomTheme) => Promise<void>;
 }) {
   const [adding, setAdding] = useState(!room);
   const [copied, setCopied] = useState(false);
@@ -176,6 +179,16 @@ export function RoomPanel({
         >
           {copied ? 'コピーしました' : '招待リンクをコピー'}
         </button>
+      </div>
+
+      <div>
+        <span className="label">部屋のテーマ（メンバー全員が同じ部屋を見ます）</span>
+        <ThemePicker
+          value={room.theme ?? 'house'}
+          onChange={(t) => {
+            if (t !== (room.theme ?? 'house')) onTheme(t).catch((e) => alert(e instanceof Error ? e.message : String(e)));
+          }}
+        />
       </div>
 
       <div>

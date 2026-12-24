@@ -51,11 +51,16 @@ export interface AuthUser {
   suggestedName?: string;
 }
 
+/** 部屋のテーマ（家の見た目）。house はシェアハウス（大きな木に寄りそう木造 2 階建て）、moon は月の部屋 */
+export type RoomTheme = 'house' | 'moon';
+
 export interface Room {
   id: string;
   name: string;
   createdAt: number;
   memberIds: string[];
+  /** 部屋のテーマ（古い部屋には無い。無ければ house）。メンバー全員が同じ部屋を見る */
+  theme?: RoomTheme;
 }
 
 /**
