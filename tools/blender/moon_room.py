@@ -411,13 +411,13 @@ for k in range(7):
 
 # ───── まんなか：三日月のソファとちゃぶ台・お月見 ─────
 C = Vector((0.35, -0.25, 0))
-def crescent_band(name, m, n, prof):
-    """弧にそって断面（内側の半径・外側の半径・下・上）を変えながらつないだ帯"""
+def crescent_band(name, m, n, prof, a0=35, a1=225):
+    """弧（a0〜a1 度）にそって断面（内側の半径・外側の半径・下・上）を変えながらつないだ帯"""
     bm = bmesh.new()
     rings = []
     for i in range(n + 1):
         t = i / n
-        ang = math.radians(35 + (225 - 35) * t)
+        ang = math.radians(a0 + (a1 - a0) * t)
         ri, ro, z0, z1 = prof(t)
         c, sn = math.cos(ang), math.sin(ang)
         rings.append([bm.verts.new((C.x + r * c, C.y + r * sn, z)) for (r, z) in ((ri, z0), (ro, z0), (ro, z1), (ri, z1))])
@@ -438,12 +438,13 @@ def seat(t):
 def back(t):
     w = 0.12 + 0.72 * math.sin(math.pi * t)
     hb = 0.04 + 0.5 * math.sin(math.pi * t)
-    ro = 1.75 + w / 2
-    return (ro - 0.1 - 0.1 * math.sin(math.pi * t), ro, F + 0.4, F + 0.44 + hb)
+    # 外側の面と両はしの切り口が座面と同じ所に重なるとチカチカするので、少し外へ出して弧も少し長くする
+    ro = 1.75 + w / 2 + 0.02
+    return (ro - 0.12 - 0.1 * math.sin(math.pi * t), ro, F + 0.34, F + 0.44 + hb)
 
 
 crescent_band('sofa_seat', SOFA, 48, seat)
-crescent_band('sofa_back', SOFA_B, 48, back)
+crescent_band('sofa_back', SOFA_B, 48, back, 34, 226)
 for (ang, c) in [(95, '#9fb6f0'), (130, '#f2a7b8'), (165, '#a9e0c4')]:
     Ms = T(C.x, C.y, 0) @ at(ang, 1.95)
     sph(f'pillow_{ang}', (0, 0, F + 0.72), 0.22, mat(c, 0.95), Ms, scale=(1, 0.5, 0.85), seg=14)
