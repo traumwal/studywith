@@ -85,6 +85,7 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 .code-input { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.15em; text-transform: uppercase; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.theme-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .chip {
   border: 1px solid var(--line); background: var(--bg-2); color: var(--text); border-radius: 999px;
   padding: 4px 12px; font: inherit; font-size: 0.85rem; cursor: pointer; white-space: nowrap;
@@ -117,6 +118,8 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
 /* 3D の家（House3DCanvas）：ドラッグで回転・ピンチでズーム。文字の canvas は上に重ねるだけ */
 /* 空と月は 2D の家と同じ canvas を後ろに敷く。WebGL の canvas は透かす */
 .house3d-moon { pointer-events: none; }
+/* 月の部屋：宇宙の色（3D を読み込むまでの間も） */
+.house3d.theme-moon { background: #0b1233; }
 .house3d-gl { touch-action: none; cursor: grab; }
 .house3d-gl:active { cursor: grabbing; }
 .house3d-overlay { pointer-events: none; }

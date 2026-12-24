@@ -33,7 +33,7 @@ import {
 } from 'firebase/firestore';
 import { MAX_ROOM_MEMBERS, MESSAGE_KEEP_MS, MESSAGE_PURGE_BATCH } from '../constants';
 import { generateRoomCode, normalizeRoomCode } from '../lib/code';
-import type { AuthUser, Presence, Room, RoomMessage, StudySession, TimelineEntry, Unsubscribe, UserProfile } from '../types';
+import type { AuthUser, Presence, Room, RoomMessage, RoomTheme, StudySession, TimelineEntry, Unsubscribe, UserProfile } from '../types';
 import type { Backend, SignInMethod } from './types';
 
 /**
@@ -89,7 +89,7 @@ export class FirebaseBackend implements Backend {
     await setDoc(doc(this.db, 'users', uid), data);
   }
 
-  async createRoom(uid: string, name: string) {
+  async createRoom(uid: string, name: string, theme: RoomTheme = 'house') {
     // 招待コードをそのまま部屋IDにする。まれな重複に備えてトランザクションで確認
     for (let i = 0; i < 5; i++) {
       const id = generateRoomCode();
@@ -97,7 +97,7 @@ export class FirebaseBackend implements Backend {
       const created = await runTransaction(this.db, async (tx) => {
         const snap = await tx.get(ref);
         if (snap.exists()) return false;
-        tx.set(ref, { name, createdAt: Date.now(), memberIds: [uid] });
+        tx.set(ref, { name, createdAt: Date.now(), memberIds: [uid], theme });
         return true;
       });
       if (created) return id;
@@ -119,6 +119,10 @@ export class FirebaseBackend implements Backend {
       if (members.length >= MAX_ROOM_MEMBERS) throw new Error(`この部屋は満員です（最大${MAX_ROOM_MEMBERS}人）`);
       tx.update(ref, { memberIds: arrayUnion(uid) });
     });
+  }
+
+  async setRoomTheme(roomId: string, theme: RoomTheme) {
+    await updateDoc(doc(this.db, 'rooms', roomId), { theme });
   }
 
   async leaveRoom(uid: string, roomId: string) {

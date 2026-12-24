@@ -25,6 +25,8 @@ service cloud.firestore {
           && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds;
       }
       function newMembers() { return request.resource.data.memberIds; }
+      // 部屋のテーマ（src/types.ts の RoomTheme と合わせる）
+      function validTheme(t) { return t in ['house', 'moon']; }
       function othersUnchanged() {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds']);
       }
@@ -39,7 +41,13 @@ service cloud.firestore {
         && newMembers() == [request.auth.uid]
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 40
-        && request.resource.data.createdAt is number;
+        && request.resource.data.createdAt is number
+        && (!('theme' in request.resource.data) || validTheme(request.resource.data.theme));
+
+      // テーマの変更：メンバーなら誰でも（テーマ以外は変えられない）
+      allow update: if signedIn() && request.auth.uid in members()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme'])
+        && validTheme(request.resource.data.theme);
 
       // 参加：自分だけを追加（最大2人。src/constants.ts の MAX_ROOM_MEMBERS と合わせる） / 退出：自分だけを削除
       allow update: if signedIn() && othersUnchanged() && (

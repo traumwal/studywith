@@ -56,6 +56,16 @@ describe('rooms', () => {
     await assertFails(updateDoc(doc(db('alice'), 'rooms/ROOM01'), { name: '乗っ取り' }));
   });
 
+  it('テーマはメンバーだけが、決まった値にだけ変えられる', async () => {
+    await assertSucceeds(updateDoc(doc(db('bob'), 'rooms/ROOM01'), { theme: 'moon' }));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'rooms/ROOM01'), { theme: 'house' }));
+    await assertFails(updateDoc(doc(db('carol'), 'rooms/ROOM01'), { theme: 'moon' }));
+    await assertFails(updateDoc(doc(db('alice'), 'rooms/ROOM01'), { theme: 'mars' }));
+    await assertFails(updateDoc(doc(db('alice'), 'rooms/ROOM01'), { theme: 'moon', name: '乗っ取り' }));
+    await assertSucceeds(setDoc(doc(db('carol'), 'rooms/NEW003'), { name: 'a', createdAt: 1, memberIds: ['carol'], theme: 'moon' }));
+    await assertFails(setDoc(doc(db('carol'), 'rooms/NEW004'), { name: 'a', createdAt: 1, memberIds: ['carol'], theme: 'mars' }));
+  });
+
   it('自分は退出できる', async () => {
     await assertSucceeds(updateDoc(doc(db('alice'), 'rooms/ROOM01'), { memberIds: arrayRemove('alice') }));
   });

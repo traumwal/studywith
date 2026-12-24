@@ -1,4 +1,4 @@
-import type { AuthUser, Presence, Room, RoomMessage, StudySession, TimelineEntry, Unsubscribe, UserProfile } from '../types';
+import type { AuthUser, Presence, Room, RoomMessage, RoomTheme, StudySession, TimelineEntry, Unsubscribe, UserProfile } from '../types';
 
 export type SignInMethod = 'google' | 'guest' | 'local';
 
@@ -24,7 +24,9 @@ export interface Backend {
   getProfile(uid: string): Promise<UserProfile | null>;
   saveProfile(profile: UserProfile): Promise<void>;
 
-  createRoom(uid: string, name: string): Promise<string>;
+  createRoom(uid: string, name: string, theme?: RoomTheme): Promise<string>;
+  /** 部屋のテーマを変える（メンバーなら誰でも） */
+  setRoomTheme(roomId: string, theme: RoomTheme): Promise<void>;
   /** 招待コードで参加。見つからない・満員のときは Error を投げる */
   joinRoom(uid: string, code: string): Promise<void>;
   leaveRoom(uid: string, roomId: string): Promise<void>;

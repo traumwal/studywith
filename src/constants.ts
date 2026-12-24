@@ -1,4 +1,4 @@
-import type { Avatar, CharacterId, DeskSet, HairStyle, Tone } from './types';
+import type { Avatar, CharacterId, DeskSet, HairStyle, RoomTheme, Tone } from './types';
 
 export const DEFAULT_CATEGORIES = [
   '学校課題',
@@ -65,6 +65,12 @@ export const TONES: { id: Tone; label: string; start: string; break: string; sto
   { id: 'cat', label: 'ねこ', start: '{分野} するにゃ', break: 'ひと休みにゃ', stop: '{分野} {時間} できたにゃ', home: 'ただいまにゃ', out: 'いってくるにゃ', sleep: 'おやすみにゃ', wake: 'おはようにゃ' },
   { id: 'casual', label: 'ゆるい', start: '{分野}やるか〜', break: 'ちょっと休憩〜', stop: '{分野} {時間} おわり〜', home: 'ただいま〜', out: 'いってきま〜す', sleep: 'おやすみ〜', wake: 'おはよ〜' },
   { id: 'genki', label: '元気', start: '{分野} スタート！', break: '休憩タイム！', stop: '{分野} {時間} やりきった！', home: 'ただいま！', out: 'いってきます！', sleep: 'おやすみなさい！', wake: 'おはよう！' },
+];
+
+/** 部屋のテーマ（家の見た目）。部屋ごとに 1 つ選び、メンバー全員が同じ部屋を見る */
+export const ROOM_THEMES: { id: RoomTheme; label: string; hint: string }[] = [
+  { id: 'house', label: 'シェアハウス', hint: '大きな木のそばの 2 階建て' },
+  { id: 'moon', label: '月の部屋', hint: '月の上の丸い部屋。うさぎがもちつき' },
 ];
 
 /** 絵のキャラ（ChatGPT で描いた絵。public/avatars/<id>/ に姿ごとの絵と icon.webp） */

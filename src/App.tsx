@@ -261,7 +261,7 @@ function Main({
 
   return (
     <div className="house" style={{ '--hud-top': `${insets.top}px`, '--hud-bottom': `${insets.bottom}px` } as CSSProperties}>
-      <House3DCanvas seats={house.seats} comments={house.scheduler} insetTop={insets.top} insetBottom={insets.bottom} />
+      <House3DCanvas seats={house.seats} comments={house.scheduler} insetTop={insets.top} insetBottom={insets.bottom} theme={current?.theme} />
 
       <div className="hud-top" ref={topRef}>
         <button
@@ -314,12 +314,13 @@ function Main({
                 selectRoom(id);
                 setPanel(null);
               }}
-              onCreate={async (name) => {
-                const id = await backend.createRoom(profile.uid, name);
+              onCreate={async (name, theme) => {
+                const id = await backend.createRoom(profile.uid, name, theme);
                 selectRoom(id);
                 setPanel(null);
               }}
               onJoin={join}
+              onTheme={(theme) => backend.setRoomTheme(current!.id, theme)}
             />
           )}
           {shownPanel === 'log' && current && (

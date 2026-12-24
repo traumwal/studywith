@@ -1,6 +1,6 @@
 import { MAX_ROOM_MEMBERS, MESSAGE_KEEP_MS } from '../constants';
 import { generateRoomCode, normalizeRoomCode } from '../lib/code';
-import type { AuthUser, Presence, Room, RoomMessage, StudySession, TimelineEntry, Unsubscribe, UserProfile } from '../types';
+import type { AuthUser, Presence, Room, RoomMessage, RoomTheme, StudySession, TimelineEntry, Unsubscribe, UserProfile } from '../types';
 import type { Backend, LocalAccount, SignInMethod } from './types';
 
 /**
@@ -112,13 +112,20 @@ export class LocalBackend implements Backend {
     this.write('accounts', accounts);
   }
 
-  async createRoom(uid: string, name: string) {
+  async createRoom(uid: string, name: string, theme: RoomTheme = 'house') {
     const rooms = read('rooms', {});
     let id = generateRoomCode();
     while (rooms[id]) id = generateRoomCode();
-    rooms[id] = { id, name, createdAt: Date.now(), memberIds: [uid] };
+    rooms[id] = { id, name, createdAt: Date.now(), memberIds: [uid], theme };
     this.write('rooms', rooms);
     return id;
+  }
+
+  async setRoomTheme(roomId: string, theme: RoomTheme) {
+    const rooms = read('rooms', {});
+    if (!rooms[roomId]) return;
+    rooms[roomId] = { ...rooms[roomId], theme };
+    this.write('rooms', rooms);
   }
 
   async joinRoom(uid: string, code: string) {

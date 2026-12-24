@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { ROOM_THEMES } from '../constants';
+import type { RoomTheme } from '../types';
 
 interface Props {
-  onCreate: (name: string) => Promise<void>;
+  onCreate: (name: string, theme: RoomTheme) => Promise<void>;
   onJoin: (code: string) => Promise<void>;
   onCancel?: () => void;
 }
@@ -9,6 +11,7 @@ interface Props {
 export function RoomSetup({ onCreate, onJoin, onCancel }: Props) {
   const [roomName, setRoomName] = useState('');
   const [code, setCode] = useState('');
+  const [theme, setTheme] = useState<RoomTheme>('house');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -29,11 +32,12 @@ export function RoomSetup({ onCreate, onJoin, onCancel }: Props) {
       <div className="card">
         <h2>部屋をつくる</h2>
         <p className="hint">つくったら招待リンクを友達に送ってください。</p>
+        <ThemePicker value={theme} onChange={setTheme} />
         <form
           className="row"
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => onCreate(roomName.trim() || 'みんなの勉強部屋'));
+            run(() => onCreate(roomName.trim() || 'みんなの勉強部屋', theme));
           }}
         >
           <input
@@ -75,6 +79,28 @@ export function RoomSetup({ onCreate, onJoin, onCancel }: Props) {
           戻る
         </button>
       )}
+    </div>
+  );
+}
+
+/** 部屋のテーマ（家の見た目）を選ぶ。メンバー全員が同じ部屋を見る */
+export function ThemePicker({ value, onChange, disabled }: { value: RoomTheme; onChange: (t: RoomTheme) => void; disabled?: boolean }) {
+  return (
+    <div className="theme-picker" role="radiogroup" aria-label="部屋のテーマ">
+      {ROOM_THEMES.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="radio"
+          aria-checked={value === t.id}
+          className={`chip ${value === t.id ? 'selected' : ''}`}
+          disabled={disabled}
+          title={t.hint}
+          onClick={() => onChange(t.id)}
+        >
+          {t.label}
+        </button>
+      ))}
     </div>
   );
 }
