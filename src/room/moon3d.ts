@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { norenTexture, Scene3D, type DeskState, type Layout, type ScenePhase, type Vec3 } from './scene3d';
+import { ShootingStars } from './meteors';
 import { wanderMoon } from './wander';
 
 /**
@@ -86,6 +87,7 @@ export class MoonScene extends Scene3D {
   private blankets: THREE.Object3D[][] = [[], []];
   private sleeping: boolean[] = [];
   private earth: THREE.Object3D | null = null;
+  private meteors: ShootingStars;
   private hemi = new THREE.HemisphereLight(0xc8d2ff, 0x3a3f70, 1.7);
   private sun = new THREE.DirectionalLight(0xdfe7ff, 1.6);
   private crescentLight = new THREE.PointLight(0xffe2a0, 4, 16, 2);
@@ -138,6 +140,7 @@ export class MoonScene extends Scene3D {
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff6d8, size: 2, sizeAttenuation: false })));
+    this.meteors = new ShootingStars(scene, this.owned);
 
     // ---------- お風呂の暖簾（丸い扉の上半分）----------
     const norenTex = norenTexture();
@@ -344,9 +347,10 @@ export class MoonScene extends Scene3D {
     this.blankets.forEach((list, i) => list.forEach((b) => (b.visible = !!sleeping[i])));
   }
 
-  /** 地球がゆっくり回る */
+  /** 地球がゆっくり回る。流れ星が流れている間は毎フレーム描く */
   protected animate(t: number) {
     if (this.earth) this.earth.rotation.y = t * 0.04;
+    if (this.meteors.update(t, this.camera)) this.dirty = true;
   }
 
   dispose() {
