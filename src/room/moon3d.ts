@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { norenTexture, Scene3D, type DeskState, type Layout, type ScenePhase, type Vec3 } from './scene3d';
 import { ShootingStars } from './meteors';
+import { MOCHI_PERIOD, mochiPose } from './mochitsuki';
 import { wanderMoon } from './wander';
 
 /**
@@ -17,6 +18,15 @@ import { wanderMoon } from './wander';
 export const MOON_SCALE = 1.7;
 
 const ANCHORS = {
+  /** もちつきの軸（tools/blender/moon_room.py の ANCH['mochi']） */
+  mochi: {
+    kinePivot: [6.685, 1.105, 4.681] as Vec3,
+    rabbitABase: [6.766, 0.0, 4.656] as Vec3,
+    rabbitAAxis: [0.2924, 0.0, 0.9563] as Vec3,
+    rabbitBBase: [7.609, 0.0, 2.89] as Vec3,
+    rabbitBAxis: [-0.9563, 0.0, 0.2924] as Vec3,
+    mochiBase: [8.03, 0.748, 4.27] as Vec3,
+  },
   crescent: [1.188, 5.61, 1.416] as Vec3,
   desks: [
     [-0.241, 1.173, -4.706],
@@ -88,6 +98,8 @@ export class MoonScene extends Scene3D {
   private sleeping: boolean[] = [];
   private earth: THREE.Object3D | null = null;
   private meteors: ShootingStars;
+  /** もちつきで動く物（きねと腕・つくうさぎ・返すうさぎ・もち） */
+  private rig: Partial<Record<RigPart, THREE.Group>> = {};
   private hemi = new THREE.HemisphereLight(0xc8d2ff, 0x3a3f70, 1.7);
   private sun = new THREE.DirectionalLight(0xdfe7ff, 1.6);
   private crescentLight = new THREE.PointLight(0xffe2a0, 4, 16, 2);
@@ -199,6 +211,7 @@ export class MoonScene extends Scene3D {
     };
     const groups = new Map<THREE.MeshLambertMaterial, { geos: THREE.BufferGeometry[]; shadow: boolean }>();
     const earthGeos: { geo: THREE.BufferGeometry; mat: THREE.MeshLambertMaterial }[] = [];
+    const rigGeos: Partial<Record<RigPart, { geo: THREE.BufferGeometry; mat: THREE.MeshLambertMaterial }[]>> = {};
     const meshes: THREE.Mesh[] = [];
     root.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
@@ -244,6 +257,11 @@ export class MoonScene extends Scene3D {
         continue;
       }
       const lm = toLambert(std, name, false);
+      const part = rigPartOf(name);
+      if (part) {
+        (rigGeos[part] ??= []).push({ geo: plain(mesh.geometry, mesh.matrixWorld), mat: lm });
+        continue;
+      }
       if (name.startsWith('earth') || name.startsWith('land')) {
         earthGeos.push({ geo: plain(mesh.geometry, mesh.matrixWorld), mat: lm });
         continue;
@@ -276,6 +294,29 @@ export class MoonScene extends Scene3D {
     }
     this.scene.add(earth);
     this.earth = earth;
+    // もちつき：動く物ごとに、回す軸（肩・足もと・もちの底）を原点にした入れ物に入れる（材質ごとに 1 つにまとめる）
+    const M = ANCHORS.mochi;
+    const pivots: Record<RigPart, Vec3> = { kine: M.kinePivot, rabbitA: M.rabbitABase, rabbitB: M.rabbitBBase, mochi: M.mochiBase };
+    for (const part of Object.keys(rigGeos) as RigPart[]) {
+      const g = new THREE.Group();
+      g.position.set(...pivots[part]);
+      const byMat = new Map<THREE.MeshLambertMaterial, THREE.BufferGeometry[]>();
+      for (const e of rigGeos[part]!) {
+        e.geo.translate(-pivots[part][0], -pivots[part][1], -pivots[part][2]);
+        byMat.set(e.mat, [...(byMat.get(e.mat) ?? []), e.geo]);
+      }
+      for (const [mat, geos] of byMat) {
+        const merged = mergeGeometries(geos);
+        geos.forEach((x) => x.dispose());
+        if (!merged) continue;
+        const m = new THREE.Mesh(merged, mat);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+      }
+      this.scene.add(g);
+      this.rig[part] = g;
+    }
     root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) m.geometry.dispose();
@@ -347,9 +388,17 @@ export class MoonScene extends Scene3D {
     this.blankets.forEach((list, i) => list.forEach((b) => (b.visible = !!sleeping[i])));
   }
 
-  /** 地球がゆっくり回る。流れ星が流れている間は毎フレーム描く */
+  /** 地球がゆっくり回り、うさぎがもちをつく。流れ星が流れている間は毎フレーム描く */
   protected animate(t: number) {
     if (this.earth) this.earth.rotation.y = t * 0.04;
+    const { kine, rabbitA, rabbitB, mochi } = this.rig;
+    if (kine) {
+      const p = mochiPose(t / MOCHI_PERIOD);
+      kine.quaternion.setFromAxisAngle(AXIS_A, p.kine + p.leanA);
+      rabbitA?.quaternion.setFromAxisAngle(AXIS_A, p.leanA);
+      rabbitB?.quaternion.setFromAxisAngle(AXIS_B, p.leanB);
+      mochi?.scale.set(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5);
+    }
     if (this.meteors.update(t, this.camera)) this.dirty = true;
   }
 
@@ -357,6 +406,20 @@ export class MoonScene extends Scene3D {
     this.gone = true;
     super.dispose();
   }
+}
+
+type RigPart = 'kine' | 'rabbitA' | 'rabbitB' | 'mochi';
+const AXIS_A = new THREE.Vector3(...ANCHORS.mochi.rabbitAAxis).normalize();
+const AXIS_B = new THREE.Vector3(...ANCHORS.mochi.rabbitBAxis).normalize();
+
+/** もちつきで動く物の名前（足は地面につけたまま） */
+function rigPartOf(name: string): RigPart | null {
+  if (name === 'mochi') return 'mochi';
+  if (name.startsWith('kine_') || name === 'rabbitA_arm') return 'kine';
+  if (name.includes('_foot')) return null;
+  if (name.startsWith('rabbitA_')) return 'rabbitA';
+  if (name.startsWith('rabbitB_')) return 'rabbitB';
+  return null;
 }
 
 /** House3DCanvas が部屋のテーマごとに読み込む窓口 */
