@@ -560,8 +560,27 @@ kt = Vector((0.05, 0.55, 1.35))
 tube('kine_handle', hand, kt, 0.03, mat('#b58a5c', 0.7), km)
 cyl('kine_head', tuple(kt), 0.11, 0.42, mat('#8b5a3c', 0.7), km, seg=14, axis=Matrix.Rotation(math.radians(90), 4, 'Y'))
 sph('rabbitA_arm', tuple(hand), 0.07, RAB, km, seg=10)
-# もう 1 匹は、もちを返す役
-rabbit('rabbitB', OUTM @ T(0.6, 0.4, 0) @ Rz(135))
+# もう 1 匹は、もちを返す役（前に出した手）
+rb = OUTM @ T(0.6, 0.4, 0) @ Rz(135)
+rabbit('rabbitB', rb)
+for s in (-1, 1):
+    sph(f'rabbitB_arm{s}', (0.12 * s, 0.27, 0.46), 0.065, RAB, rb, scale=(0.9, 1.3, 0.8), seg=10)
+
+
+def dir3(v):
+    """向き（倍率なし）を three.js の座標に"""
+    return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
+
+
+# アプリでもちつきを動かすための軸：きね（と腕）は肩のまわりに、うさぎは足もとのまわりに前へ倒す
+ANCH['mochi'] = {
+    'kine_pivot': to3(km @ Vector((0, -0.05, 0.65))),
+    'rabbitA_base': to3(km @ Vector((0, 0, 0))),
+    'rabbitA_axis': dir3(km.to_3x3() @ Vector((1, 0, 0))),
+    'rabbitB_base': to3(rb @ Vector((0, 0, 0))),
+    'rabbitB_axis': dir3(rb.to_3x3() @ Vector((1, 0, 0))),
+    'mochi_base': to3(OUTM @ Vector((0, -0.2, 0.44))),
+}
 
 # ───── 空：地球と星 ─────
 cam_az, cam_el, cam_d = -50, 31, 42
